@@ -24,12 +24,12 @@ $SteganographySource=(Resolve-Path -LiteralPath $SteganographySource).Path;$Sqli
 $pinPath=Join-Path $PSScriptRoot '.build/Steganography.sha256'
 if(!(Test-Path -LiteralPath $pinPath) -or (Hash $Companion) -ne ([IO.File]::ReadAllText($pinPath)).Trim()){throw 'The companion must match the identity embedded by the application build.'}
 $modelSource=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Core/DraftModelWorker.cs'))
-$modelHash=[regex]::Match($modelSource,'internal const string Sha256="([a-f0-9]{64})"').Groups[1].Value
+$modelHash=[regex]::Match($modelSource,'\bconst\s+string\s+Sha256\s*=\s*"([a-f0-9]{64})"').Groups[1].Value
 if(!$modelHash -or (Hash $MarqoModel) -ne $modelHash){throw 'The Marqo model does not match the approved application model.'}
 $cipherBuild=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'native/build-database.sh'))
 $cipherHash=[regex]::Match($cipherBuild,'pin sha256 ([a-f0-9]{64})').Groups[1].Value
 if(!$cipherHash -or (Hash $SqliteCipherSource) -ne $cipherHash){throw 'The encrypted-SQLite source does not match the native build.'}
-$version=[regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Core/Product.cs')),'DotNetVersion="([^"]+)"').Groups[1].Value
+$version=[regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Core/Product.cs')),'\bDotNetVersion\s*=\s*"([^"]+)"').Groups[1].Value
 if(!$version){throw 'Application version is unavailable.'}
 $output=[IO.Path]::GetFullPath($OutputDirectory)
 $runtime=Join-Path $output 'Media-Compliance-Reviewer-Windows-Beta.zip'
