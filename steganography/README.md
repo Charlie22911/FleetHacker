@@ -45,4 +45,6 @@ The matching third-party source archive is included under `Dependencies/` in the
 
 Tests are under `steganography/tests` and `tests/Steganography.ps1`. Use generated labeled fixtures for payload checks. Ordinary photos without verified labels provide functional coverage, not a detection-rate measurement.
 
+To run the Python checks, use the private Python runtime prepared for the companion, or Python with Pillow and NumPy available. Run `python -m unittest discover -s steganography/tests` from the repository root. Set `FH_ALETHEIA_SOURCE` to the pinned Aletheia checkout for the upstream comparison. Set `FH_STEGO_RUNTIME` to the staged payload and `FH_STEGO_FIXTURES` to a generated fixture directory for the zsteg and Binwalk integration checks.
+
 `tests/make_photo_fixtures.py` accepts a new output directory and three source-photo paths. Run it with Python, Pillow and NumPy available. It creates separate source copies, clean controls, hidden text, ZIP and image cases, a damaged-payload control, and a manifest with source and payload hashes. Existing output directories are rejected. Source photos are never overwritten. Keep private photo fixtures outside redistributed source archives.

@@ -1,4 +1,5 @@
 """Developer-only export. Pass the original Marqo safetensors file and an output path."""
+
 import hashlib
 import sys
 from pathlib import Path
@@ -22,13 +23,25 @@ def main(source, output):
     model.load_state_dict(load_file(source))
     model.eval()
 
-    inputs = [torch.zeros((1, 3, 384, 384)), torch.rand((1, 3, 384, 384),
-              generator=torch.Generator().manual_seed(42)) * 2 - 1]
+    inputs = [
+        torch.zeros((1, 3, 384, 384)),
+        torch.rand((1, 3, 384, 384), generator=torch.Generator().manual_seed(42)) * 2
+        - 1,
+    ]
     with torch.inference_mode():
-        torch.onnx.export(model, inputs[0], str(output), input_names=["input"],
-                          output_names=["logits"], opset_version=17, dynamo=False)
+        torch.onnx.export(
+            model,
+            inputs[0],
+            str(output),
+            input_names=["input"],
+            output_names=["logits"],
+            opset_version=17,
+            dynamo=False,
+        )
         onnx.checker.check_model(output)
-        session = onnxruntime.InferenceSession(str(output), providers=["CPUExecutionProvider"])
+        session = onnxruntime.InferenceSession(
+            str(output), providers=["CPUExecutionProvider"]
+        )
         for image in inputs:
             expected = model(image).numpy()
             actual = session.run(["logits"], {"input": image.numpy()})[0]

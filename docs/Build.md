@@ -39,6 +39,15 @@ For a build with hidden data scanning, follow the [companion preparation instruc
 
 Keep compatibility and lifecycle comments next to the code they describe. Explain constraints such as worker ownership, schema compatibility or cancellation ordering. Keep user instructions in the guides and remove a comment when the constraint it describes changes.
 
+### Windows code map
+
+- `App/MainWindowControls.cs` binds the runtime XAML names and types. `App/ReviewerWindowBindings.cs` connects controls to commands. The other `ReviewerWindow*` files handle database selection, paging, review and shutdown.
+- `Core/Database.cs` defines database creation and review writes. `Core/ReviewerEngine.cs` owns the read, write and result queues. `Core/ReviewPage.cs` keeps gallery filtering, sorting, projection and row mapping together.
+- `Core/Scan.cs` coordinates scans. `ScanManifest.cs`, `ScanDiscovery.cs` and `ScanWorkers.cs` handle source roots, file discovery and queued work respectively. `ScanCommands.cs` exposes start, resume and cancellation.
+- `Core/Evidence.cs` manages the Supervisor session. Capture, cleanup, read and export each live in a corresponding `Evidence*` file. Keep the authorization and publication checks with the command that owns them.
+
+Use the repository's C# layout settings and keep changes compatible with C# 5. Use individual statements for state changes, give SQL result fields meaningful aliases, and keep locks, cleanup and ownership transfers visible.
+
 ## Build the Marqo model file
 
 To reproduce the model export, use `native/export-marqo.py` with Marqo's original `model.safetensors` and the output filename. The export uses PyTorch 2.6.0 CPU, torchvision 0.21.0, timm 1.0.15, ONNX 1.17.0 and ONNX Runtime 1.21.1. The exporter checks the original checkpoint and verifies the conversion on generated inputs. [Marqo's original checkpoint](https://huggingface.co/Marqo/nsfw-image-detection-384/blob/main/model.safetensors)
