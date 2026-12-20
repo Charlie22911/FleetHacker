@@ -1,5 +1,6 @@
 param([Parameter(Mandatory)][string]$Assembly, [Parameter(Mandatory)][string]$Fixture, [Parameter(Mandatory)][string]$Snapshot, [switch]$PrepareBeforePlay)
 $ErrorActionPreference = 'Stop'
+$Fixture = (Resolve-Path -LiteralPath $Fixture).Path
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $loaded = [Reflection.Assembly]::LoadFrom($Assembly)
 $type = $loaded.GetType('MediaReviewer.VideoPlaybackControls', $true)
