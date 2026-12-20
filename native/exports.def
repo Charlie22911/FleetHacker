@@ -37,6 +37,7 @@ EXPORTS
     sqlite3_clear_bindings
     sqlite3_finalize
     sqlite3_column_count
+    sqlite3_column_name
     sqlite3_column_type
     sqlite3_column_int64
     sqlite3_column_double

@@ -151,6 +151,9 @@ namespace MediaReviewer
         internal delegate int sqlite3_column_count_call(IntPtr stmt);
         internal static readonly sqlite3_column_count_call sqlite3_column_count = Native.Export<sqlite3_column_count_call>("sqlite3_column_count");
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        internal delegate IntPtr sqlite3_column_name_call(IntPtr stmt, int i);
+        internal static readonly sqlite3_column_name_call sqlite3_column_name = Native.Export<sqlite3_column_name_call>("sqlite3_column_name");
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         internal delegate int sqlite3_column_type_call(IntPtr stmt, int i);
         internal static readonly sqlite3_column_type_call sqlite3_column_type = Native.Export<sqlite3_column_type_call>("sqlite3_column_type");
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -465,6 +468,16 @@ namespace MediaReviewer
             for (int i = 0; i < count; i++)
                 row[i] = Value(i);
             return row;
+        }
+
+        internal Dictionary<string, int> ColumnOrdinals()
+        {
+            db.CheckOwner();
+            int count = Sql.sqlite3_column_count(stmt);
+            var names = new Dictionary<string, int>(count, StringComparer.Ordinal);
+            for (int index = 0; index < count; index++)
+                names.Add(Native.Utf8(Sql.sqlite3_column_name(stmt, index)), index);
+            return names;
         }
 
         public void Dispose()

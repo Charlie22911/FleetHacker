@@ -39,8 +39,8 @@ namespace MediaReviewer
 
         IEnumerable<CardItem> VisibleGalleryCards()
         {
-            var scroll = Get<ScrollViewer>("GalleryScroll");
-            var list = Get<ItemsControl>("CardList");
+            var scroll = mainControls.GalleryScroll;
+            var list = mainControls.CardList;
             var viewport = new Rect(0, 0, scroll.ViewportWidth, scroll.ViewportHeight);
             if (viewport.Width <= 0 || viewport.Height <= 0)
                 yield break;

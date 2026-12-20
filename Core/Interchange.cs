@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 
 namespace MediaReviewer
 {
-    // This first adapter deliberately accepts the current normalized HTML schema only.
+    // The importer expects the final normalized HTML schema.
     // Raw extension fields and authenticated identifiers are retained; no crypto is rewritten.
     public static partial class Interchange
     {

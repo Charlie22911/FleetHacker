@@ -57,9 +57,9 @@ namespace MediaReviewer
 
         void SetUpQuickGestures()
         {
-            quickGestureHost = Get<FrameworkElement>("QuickImageHost");
+            quickGestureHost = mainControls.QuickImageHost;
             quickOffset = new TranslateTransform();
-            Get<FrameworkElement>("QuickSlide").RenderTransform = quickOffset;
+            mainControls.QuickSlide.RenderTransform = quickOffset;
             quickGestureHost.PreviewMouseWheel += (s, e) =>
             {
                 if (!Ready || display != ReviewView.Quick || QuickCard() == null || CanPlayQuickVideo(QuickCard().Record))
@@ -163,8 +163,8 @@ namespace MediaReviewer
             quickOffset.X = horizontal ? Math.Max(-110, Math.Min(110, delta.X)) : 0;
             quickOffset.Y = horizontal ? 0 : Math.Max(-80, Math.Min(80, delta.Y));
             Key direction = QuickReviewDrag(delta.X, delta.Y, quickGestureHost.ActualWidth, quickGestureHost.ActualHeight);
-            var badge = Get<Border>("QuickGestureBadge");
-            var label = Get<TextBlock>("QuickGestureLabel");
+            var badge = mainControls.QuickGestureBadge;
+            var label = mainControls.QuickGestureLabel;
             badge.Visibility = CanQuickAction(direction) ? Visibility.Visible : Visibility.Collapsed;
             if (badge.Visibility == Visibility.Visible)
             {
@@ -233,7 +233,7 @@ namespace MediaReviewer
             if (quickGestureHost.IsMouseCaptured)
                 quickGestureHost.ReleaseMouseCapture();
             quickOffset.X = quickOffset.Y = 0;
-            Get<Border>("QuickGestureBadge").Visibility = Visibility.Collapsed;
+            mainControls.QuickGestureBadge.Visibility = Visibility.Collapsed;
         }
     }
 }

@@ -162,7 +162,7 @@ namespace MediaReviewer
             persistWorkspace = persist;
             workspace = persist ? WorkspacePreferences.Load() : new WorkspacePreferences();
             ApplyTheme();
-            var list = Get<ListView>("ReviewList");
+            var list = mainControls.ReviewList;
             list.ItemsSource = cards;
             list.AddHandler(GridViewColumnHeader.ClickEvent, new RoutedEventHandler(SortColumn));
             list.MouseDoubleClick += (s, e) =>
@@ -176,7 +176,7 @@ namespace MediaReviewer
                     Guard(() => Inspect(card.Record));
                 }
             };
-            var gallery = Get<ItemsControl>("CardList");
+            var gallery = mainControls.CardList;
             gallery.PreviewMouseLeftButtonDown += (s, e) =>
             {
                 if (e.ClickCount != 2 || !Ready)
@@ -196,12 +196,12 @@ namespace MediaReviewer
             for (int i = 0; i < BucketKeys.Length; i++)
             {
                 int index = i;
-                Click("Queue" + i, () => Combo("ViewBox").SelectedIndex = index);
+                Click(mainControls.Queues[i], () => mainControls.ViewBox.SelectedIndex = index);
             }
 
-            Click("SettingsCogButton", () => ShowSettingsCogMenu(Button("SettingsCogButton")));
-            Click("ScanCogButton", () => ShowSettingsCogMenu(Button("ScanCogButton")));
-            Click("ThemeButton", () =>
+            Click(mainControls.SettingsCogButton, () => ShowSettingsCogMenu(mainControls.SettingsCogButton));
+            Click(mainControls.ScanCogButton, () => ShowSettingsCogMenu(mainControls.ScanCogButton));
+            Click(mainControls.ThemeButton, () =>
             {
                 if (!persistWorkspace)
                 {
@@ -209,111 +209,111 @@ namespace MediaReviewer
                     return;
                 }
 
-                ShowAppearanceMenu(Button("ThemeButton"));
+                ShowAppearanceMenu(mainControls.ThemeButton);
             });
-            Click("ListModeButton", () => SetView(ReviewView.List));
-            Click("ThumbnailsModeButton", () => SetView(ReviewView.Thumbnails));
-            Click("QuickModeButton", () => OpenQuick(FocusedCard()));
-            Click("SteganographyButton", ShowStegoPackage);
-            Click("RefreshViewButton", () =>
+            Click(mainControls.ListModeButton, () => SetView(ReviewView.List));
+            Click(mainControls.ThumbnailsModeButton, () => SetView(ReviewView.Thumbnails));
+            Click(mainControls.QuickModeButton, () => OpenQuick(FocusedCard()));
+            Click(mainControls.SteganographyButton, ShowStegoPackage);
+            Click(mainControls.RefreshViewButton, () =>
             {
                 InvalidateThumbnails();
                 refresh = true;
                 ResetPanePreview();
             });
-            Click("QueueSidebarButton", () =>
+            Click(mainControls.QueueSidebarButton, () =>
             {
                 workspace.SidebarCollapsed = !workspace.SidebarCollapsed;
                 UpdateWorkspace();
             });
-            Click("TopControlsButton", () =>
+            Click(mainControls.TopControlsButton, () =>
             {
                 workspace.TopCollapsed = !workspace.TopCollapsed;
                 UpdateWorkspace();
             });
-            Click("PreviewPaneButton", () =>
+            Click(mainControls.PreviewPaneButton, () =>
             {
                 workspace.PreviewCollapsed = !workspace.PreviewCollapsed;
                 UpdateWorkspace();
             });
-            Click("PaneDetailsButton", () =>
+            Click(mainControls.PaneDetailsButton, () =>
             {
                 var card = FocusedCard();
                 if (card != null)
                     Details(card.Record);
             });
-            Click("PaneInspectButton", () =>
+            Click(mainControls.PaneInspectButton, () =>
             {
                 var card = FocusedCard();
                 if (card != null)
                     Inspect(card.Record);
             });
-            Click("PaneOpenButton", () =>
+            Click(mainControls.PaneOpenButton, () =>
             {
                 var card = FocusedCard();
                 if (card != null)
                     Work(engine.RequestOpenOriginal(card.Record), "Open original");
             });
-            Click("PaneCaseButton", () =>
+            Click(mainControls.PaneCaseButton, () =>
             {
                 var card = FocusedCard();
                 if (card != null)
                     Work(engine.RequestCaseSheet(card.Record), "Case sheet", r => ShowText("Non-compliant case sheet", r.Value));
             });
-            Click("QuickPreviousButton", () =>
+            Click(mainControls.QuickPreviousButton, () =>
             {
                 FocusQuick();
                 RunQuickAction(Key.Left);
             });
-            Click("QuickNextButton", () =>
+            Click(mainControls.QuickNextButton, () =>
             {
                 FocusQuick();
                 RunQuickAction(Key.Right);
             });
-            Click("QuickNonCompliantButton", () =>
+            Click(mainControls.QuickNonCompliantButton, () =>
             {
                 FocusQuick();
                 RunQuickAction(Key.Down);
             });
-            Click("QuickCompliantButton", () =>
+            Click(mainControls.QuickCompliantButton, () =>
             {
                 FocusQuick();
                 RunQuickAction(Key.Up);
             });
-            Click("QuickUndoButton", () =>
+            Click(mainControls.QuickUndoButton, () =>
             {
                 FocusQuick();
                 UndoLastReview();
             });
             quickFullScreen = new ReviewFullScreen(Window);
-            Click("QuickFullScreenButton", ToggleQuickFullScreen);
-            Click("QuickInspectButton", () =>
+            Click(mainControls.QuickFullScreenButton, ToggleQuickFullScreen);
+            Click(mainControls.QuickInspectButton, () =>
             {
                 var card = QuickCard();
                 if (card != null)
                     Inspect(card.Record);
             });
-            Click("QuickZoomInButton", () =>
+            Click(mainControls.QuickZoomInButton, () =>
             {
                 FocusQuick();
                 AdjustQuickZoom(1.25);
             });
-            Click("QuickZoomOutButton", () =>
+            Click(mainControls.QuickZoomOutButton, () =>
             {
                 FocusQuick();
                 AdjustQuickZoom(0.8);
             });
-            Click("QuickZoomResetButton", () =>
+            Click(mainControls.QuickZoomResetButton, () =>
             {
                 FocusQuick();
                 ResetQuickTransform();
             });
-            Click("QuickRotateLeftButton", () =>
+            Click(mainControls.QuickRotateLeftButton, () =>
             {
                 FocusQuick();
                 RotateQuick(-90);
             });
-            Click("QuickRotateRightButton", () =>
+            Click(mainControls.QuickRotateRightButton, () =>
             {
                 FocusQuick();
                 RotateQuick(90);
@@ -330,15 +330,15 @@ namespace MediaReviewer
             };
             SetUpQuickGestures();
             Window.PreviewKeyDown += ReviewKey;
-            Get<Grid>("ReviewArea").SizeChanged += (s, e) =>
+            mainControls.ReviewArea.SizeChanged += (s, e) =>
             {
-                if (e.WidthChanged && Get<GridSplitter>("PreviewDivider").Visibility == Visibility.Visible)
+                if (e.WidthChanged && mainControls.PreviewDivider.Visibility == Visibility.Visible)
                     UpdatePreviewWidthLimit();
             };
             Window.SourceInitialized += (s, e) => RestoreBounds();
-            Get<Slider>("ThumbnailSize").Value = workspace.TileSize >= 160 && workspace.TileSize <= 320 ? workspace.TileSize : 220;
+            mainControls.ThumbnailSize.Value = workspace.TileSize >= 160 && workspace.TileSize <= 320 ? workspace.TileSize : 220;
             SetView(workspace.Thumbnails ? ReviewView.Thumbnails : ReviewView.List);
-            Action boundNotes = () => Box("NotesBox").Height = Math.Min(112, Math.Max(24, Window.ActualHeight * .25));
+            Action boundNotes = () => mainControls.NotesBox.Height = Math.Min(112, Math.Max(24, Window.ActualHeight * .25));
             Window.SizeChanged += (s, e) => boundNotes();
             boundNotes();
         }
@@ -629,7 +629,7 @@ namespace MediaReviewer
                 Window.Resources[keys[i]] = brush;
             }
 
-            var list = Get<ListView>("ReviewList");
+            var list = mainControls.ReviewList;
             if (list != null && !SystemParameters.HighContrast)
             {
                 list.Resources[SystemColors.HighlightBrushKey] = Window.Resources["PrimaryBrush"];
@@ -638,9 +638,9 @@ namespace MediaReviewer
                 list.Resources[SystemColors.InactiveSelectionHighlightTextBrushKey] = Window.Resources["PrimaryTextBrush"];
             }
 
-            Button("ThemeButton").Content = "🎨 Appearance";
-            Button("ThemeButton").ToolTip = "Appearance · " + def.Label;
-            Button("ThemeButton").IsEnabled = !SystemParameters.HighContrast;
+            mainControls.ThemeButton.Content = "🎨 Appearance";
+            mainControls.ThemeButton.ToolTip = "Appearance · " + def.Label;
+            mainControls.ThemeButton.IsEnabled = !SystemParameters.HighContrast;
         }
 
         void SetView(ReviewView mode)
@@ -675,7 +675,7 @@ namespace MediaReviewer
         void FocusQuick()
         {
             if (display == ReviewView.Quick)
-                Get<FrameworkElement>("QuickImageHost").Focus();
+                mainControls.QuickImageHost.Focus();
         }
 
         int QuickPosition
@@ -702,7 +702,7 @@ namespace MediaReviewer
                 loader.CancelInspect(inspection.Advance());
             quickSource = null;
             quickDecodeSide = 0;
-            Get<Image>("QuickDetailImage").Source = null;
+            mainControls.QuickDetailImage.Source = null;
             ResetQuickTransform();
             ClearQuickVideo();
         }
@@ -739,7 +739,7 @@ namespace MediaReviewer
 
         void ApplyQuickTransform()
         {
-            var surface = Get<FrameworkElement>("QuickZoomSurface");
+            var surface = mainControls.QuickZoomSurface;
             if (surface == null)
                 return;
             surface.LayoutTransform = quickRotation == 0 ? Transform.Identity : new RotateTransform(quickRotation);
@@ -755,7 +755,7 @@ namespace MediaReviewer
                 surface.RenderTransform = group;
             }
 
-            var resetBtn = Button("QuickZoomResetButton");
+            var resetBtn = mainControls.QuickZoomResetButton;
             if (resetBtn != null)
                 resetBtn.Content = quickZoom <= 1.01 && quickRotation == 0 ? "Fit" : Math.Round(quickZoom * 100) + "%" + (quickRotation == 0 ? "" : " · " + quickRotation + "°");
         }
@@ -777,7 +777,7 @@ namespace MediaReviewer
             quickPlayer.Dispose();
             quickPlayer = null;
             quickVideoRow = null;
-            var host = Get<ContentControl>("QuickVideoHost");
+            var host = mainControls.QuickVideoHost;
             host.Content = null;
             host.Visibility = Visibility.Collapsed;
         }
@@ -804,12 +804,12 @@ namespace MediaReviewer
             if (SamePreviewSource(quickVideoRow, row))
                 return;
             ResetQuickPreview();
-            quickPlayer = CreateVideoPlayer(Get<Grid>("QuickVideoSurface"), row);
-            quickPlayer.AttachPoster(Get<Image>("QuickBaseImage"));
+            quickPlayer = CreateVideoPlayer(mainControls.QuickVideoSurface, row);
+            quickPlayer.AttachPoster(mainControls.QuickBaseImage);
             quickPlayer.ToggleFullScreen = ToggleQuickFullScreen;
-            quickPlayer.AttachHoverHost(Get<Grid>("QuickStage"), Get<Grid>("QuickImageHost"));
+            quickPlayer.AttachHoverHost(mainControls.QuickStage, mainControls.QuickImageHost);
             quickVideoRow = row;
-            var host = Get<ContentControl>("QuickVideoHost");
+            var host = mainControls.QuickVideoHost;
             host.Content = quickPlayer;
             host.Visibility = Visibility.Visible;
             if (!Formats.UsesPlaybackProxy(row.Extension))
@@ -830,7 +830,7 @@ namespace MediaReviewer
 
             if (CanPlayQuickVideo(row))
                 return;
-            var host = Get<FrameworkElement>("QuickImageHost");
+            var host = mainControls.QuickImageHost;
             int desired = Math.Min(InspectionPlan.MaxSide, Math.Max(256, (int)Math.Ceiling(Math.Max(host.ActualWidth, host.ActualHeight))));
             bool same = SamePreviewSource(quickSource, row);
             if (same && desired <= quickDecodeSide + 32)
@@ -848,7 +848,7 @@ namespace MediaReviewer
             if (display != ReviewView.Quick || current == null || result.GroupId != current.Record.GroupId || result.ContentId != current.Record.ContentId)
                 return;
             if (result.Image != null)
-                Get<Image>("QuickDetailImage").Source = result.Image;
+                mainControls.QuickDetailImage.Source = result.Image;
             else if (!String.IsNullOrEmpty(result.Error))
                 Message(result.Error);
         }
@@ -876,7 +876,7 @@ namespace MediaReviewer
             if (target < 1 || target > pageCount)
                 return;
             NewPage(target);
-            quickIndex = direction < 0 ? Number("PageSizeBox") - 1 : 0;
+            quickIndex = direction < 0 ? Number(mainControls.PageSizeBox) - 1 : 0;
         }
 
         void ReviewWorkspaceItems(string target)
@@ -960,7 +960,7 @@ namespace MediaReviewer
                 return;
             }
 
-            if (display == ReviewView.Quick && e.Key == Key.Space && quickPlayer != null && Get<Grid>("QuickImageHost").IsKeyboardFocusWithin)
+            if (display == ReviewView.Quick && e.Key == Key.Space && quickPlayer != null && mainControls.QuickImageHost.IsKeyboardFocusWithin)
             {
                 e.Handled = true;
                 if (!e.IsRepeat)
@@ -969,7 +969,7 @@ namespace MediaReviewer
             }
 
             Key direction = e.Key;
-            if ((direction == Key.Left || direction == Key.Right || direction == Key.Up || direction == Key.Down) && display == ReviewView.Quick && Get<FrameworkElement>("QuickImageHost").IsKeyboardFocusWithin)
+            if ((direction == Key.Left || direction == Key.Right || direction == Key.Up || direction == Key.Down) && display == ReviewView.Quick && mainControls.QuickImageHost.IsKeyboardFocusWithin)
             {
                 e.Handled = true;
                 if (!e.IsRepeat)
@@ -1021,7 +1021,7 @@ namespace MediaReviewer
         };
         void UpdateColumnHeaders()
         {
-            var grid = Get<ListView>("ReviewList").View as GridView;
+            var grid = mainControls.ReviewList.View as GridView;
             if (grid == null)
                 return;
             foreach (var col in grid.Columns)
@@ -1053,75 +1053,66 @@ namespace MediaReviewer
             SyncWorkspaceNoteDraft();
             bool full = quickFullScreen != null && quickFullScreen.Active;
             var chrome = full ? Visibility.Collapsed : Visibility.Visible;
-            foreach (string name in new[]
-            {
-                "SidebarEdge",
-                "TopHeaderBar",
-                "TopControlsEdge",
-                "PaginationBar",
-                "StatusPanel"
-            }
-
-            )
-                Get<FrameworkElement>(name).Visibility = chrome;
+            foreach (var element in mainControls.FullScreenChrome)
+                element.Visibility = chrome;
             bool showSidebar = !workspace.SidebarCollapsed && !full;
-            Get<FrameworkElement>("QueueSidebar").Visibility = showSidebar ? Visibility.Visible : Visibility.Collapsed;
-            Get<FrameworkElement>("CompactQueues").Visibility = showSidebar ? Visibility.Collapsed : Visibility.Visible;
-            SetPaneTab("QueueSidebarButton", showSidebar ? "Left" : "Right", showSidebar ? "Collapse left sidebar" : "Expand left sidebar");
-            Get<FrameworkElement>("TopControls").Visibility = workspace.TopCollapsed || full ? Visibility.Collapsed : Visibility.Visible;
-            SetPaneTab("TopControlsButton", workspace.TopCollapsed ? "Down" : "Up", workspace.TopCollapsed ? "Expand top controls" : "Collapse top controls");
+            mainControls.QueueSidebar.Visibility = showSidebar ? Visibility.Visible : Visibility.Collapsed;
+            mainControls.CompactQueues.Visibility = showSidebar ? Visibility.Collapsed : Visibility.Visible;
+            SetPaneTab(mainControls.QueueSidebarButton, showSidebar ? "Left" : "Right", showSidebar ? "Collapse left sidebar" : "Expand left sidebar");
+            mainControls.TopControls.Visibility = workspace.TopCollapsed || full ? Visibility.Collapsed : Visibility.Visible;
+            SetPaneTab(mainControls.TopControlsButton, workspace.TopCollapsed ? "Down" : "Up", workspace.TopCollapsed ? "Expand top controls" : "Collapse top controls");
             for (int i = 0; i < BucketKeys.Length; i++)
             {
-                var queue = Button("Queue" + i);
+                var queue = mainControls.Queues[i];
                 queue.Tag = bucket == i ? "Active" : null;
                 queue.IsEnabled = Ready;
             }
 
-            Get<ListView>("ReviewList").Visibility = display == ReviewView.List ? Visibility.Visible : Visibility.Collapsed;
-            Get<ScrollViewer>("GalleryScroll").Visibility = display == ReviewView.Thumbnails ? Visibility.Visible : Visibility.Collapsed;
-            Get<Slider>("ThumbnailSize").Visibility = display == ReviewView.Thumbnails ? Visibility.Visible : Visibility.Collapsed;
+            mainControls.ReviewList.Visibility = display == ReviewView.List ? Visibility.Visible : Visibility.Collapsed;
+            mainControls.GalleryScroll.Visibility = display == ReviewView.Thumbnails ? Visibility.Visible : Visibility.Collapsed;
+            mainControls.ThumbnailSize.Visibility = display == ReviewView.Thumbnails ? Visibility.Visible : Visibility.Collapsed;
             var focus = FocusedCard();
-            var preview = Get<FrameworkElement>("PreviewPane");
+            var preview = mainControls.PreviewPane;
             if (paneSource != null && (focus == null || !SamePreviewSource(paneSource, focus.Record) || focus.Record.Status == "EVIDENCE" || focus.Record.SourceIsHistorical || workspace.PreviewCollapsed || display == ReviewView.Quick))
                 ResetPanePreview();
             preview.DataContext = focus;
-            Text("PaneSelectionStatus", focus != null && Selected().Length == 0 ? "Preview only — select an item to review" : "");
+            Text(mainControls.PaneSelectionStatus, focus != null && Selected().Length == 0 ? "Preview only — select an item to review" : "");
             bool showPreviewTab = display != ReviewView.Quick;
             ShowPreviewPane(!workspace.PreviewCollapsed && showPreviewTab);
-            Button("PreviewPaneButton").Visibility = showPreviewTab ? Visibility.Visible : Visibility.Collapsed;
-            Get<FrameworkElement>("PreviewEdge").Visibility = showPreviewTab ? Visibility.Visible : Visibility.Collapsed;
-            SetPaneTab("PreviewPaneButton", workspace.PreviewCollapsed ? "Left" : "Right", workspace.PreviewCollapsed ? "Expand right preview" : "Collapse right preview");
-            Button("PaneDetailsButton").IsEnabled = Button("PaneInspectButton").IsEnabled = Ready && focus != null;
+            mainControls.PreviewPaneButton.Visibility = showPreviewTab ? Visibility.Visible : Visibility.Collapsed;
+            mainControls.PreviewEdge.Visibility = showPreviewTab ? Visibility.Visible : Visibility.Collapsed;
+            SetPaneTab(mainControls.PreviewPaneButton, workspace.PreviewCollapsed ? "Left" : "Right", workspace.PreviewCollapsed ? "Expand right preview" : "Collapse right preview");
+            mainControls.PaneDetailsButton.IsEnabled = mainControls.PaneInspectButton.IsEnabled = Ready && focus != null;
             bool video = focus != null && Formats.IsPlayable(focus.Record.Extension);
             bool animation = focus != null && focus.Record.Extension == "gif";
-            Button("PaneInspectButton").Content = Button("QuickInspectButton").Content = animation ? "Inspect / animation" : video ? "🎬 Inspect / video" : "🔍 Inspect";
-            Button("PaneInspectButton").ToolTip = Button("QuickInspectButton").ToolTip = video ? "Open video inspection with playback, seek and volume controls" : "Open full image inspection";
-            Button("PaneOpenButton").IsEnabled = Ready && focus != null && focus.Record.Status != "EVIDENCE" && focus.Record.LocationCount > 0;
-            Button("PaneCaseButton").Visibility = focus != null && focus.Record.Status == "NON_COMPLIANT" ? Visibility.Visible : Visibility.Collapsed;
-            Button("PaneCaseButton").IsEnabled = Ready;
-            var quick = Get<FrameworkElement>("QuickPane");
+            mainControls.PaneInspectButton.Content = mainControls.QuickInspectButton.Content = animation ? "Inspect / animation" : video ? "🎬 Inspect / video" : "🔍 Inspect";
+            mainControls.PaneInspectButton.ToolTip = mainControls.QuickInspectButton.ToolTip = video ? "Open video inspection with playback, seek and volume controls" : "Open full image inspection";
+            mainControls.PaneOpenButton.IsEnabled = Ready && focus != null && focus.Record.Status != "EVIDENCE" && focus.Record.LocationCount > 0;
+            mainControls.PaneCaseButton.Visibility = focus != null && focus.Record.Status == "NON_COMPLIANT" ? Visibility.Visible : Visibility.Collapsed;
+            mainControls.PaneCaseButton.IsEnabled = Ready;
+            var quick = mainControls.QuickPane;
             quick.DataContext = display == ReviewView.Quick ? focus : null;
             quick.Visibility = display == ReviewView.Quick ? Visibility.Visible : Visibility.Collapsed;
             if (display == ReviewView.Quick)
             {
-                Text("QuickPositionBadge", cards.Count == 0 ? "No items" : String.Format("Item {0} of {1} on page {2}/{3} · {4}", QuickPosition + 1, cards.Count, page, pageCount, BucketNames[bucket]));
+                Text(mainControls.QuickPositionBadge, cards.Count == 0 ? "No items" : String.Format("Item {0} of {1} on page {2}/{3} · {4}", QuickPosition + 1, cards.Count, page, pageCount, BucketNames[bucket]));
             }
 
             UpdateQuickVideo(focus);
             if (quickPlayer != null)
                 quickPlayer.SetFullScreenState(full);
             bool hasQuickCard = Ready && focus != null;
-            Button("QuickFullScreenButton").Content = full ? "Exit full screen" : "Full screen";
-            Button("QuickFullScreenButton").IsEnabled = full || hasQuickCard;
-            Button("QuickNonCompliantButton").IsEnabled = Button("QuickCompliantButton").IsEnabled = hasQuickCard && focus.CanSelect;
-            Button("QuickInspectButton").IsEnabled = hasQuickCard;
-            Button("QuickZoomInButton").IsEnabled = Button("QuickZoomOutButton").IsEnabled = Button("QuickZoomResetButton").IsEnabled = Button("QuickRotateLeftButton").IsEnabled = Button("QuickRotateRightButton").IsEnabled = hasQuickCard && !video;
-            Button("QuickPreviousButton").IsEnabled = CanMoveQuick(-1);
-            Button("QuickNextButton").IsEnabled = CanMoveQuick(1);
-            Button("ListModeButton").IsEnabled = display != ReviewView.List;
-            Button("ThumbnailsModeButton").IsEnabled = display != ReviewView.Thumbnails;
-            Button("QuickModeButton").IsEnabled = Ready && focus != null && display != ReviewView.Quick;
-            Button("RefreshViewButton").IsEnabled = Ready;
+            mainControls.QuickFullScreenButton.Content = full ? "Exit full screen" : "Full screen";
+            mainControls.QuickFullScreenButton.IsEnabled = full || hasQuickCard;
+            mainControls.QuickNonCompliantButton.IsEnabled = mainControls.QuickCompliantButton.IsEnabled = hasQuickCard && focus.CanSelect;
+            mainControls.QuickInspectButton.IsEnabled = hasQuickCard;
+            mainControls.QuickZoomInButton.IsEnabled = mainControls.QuickZoomOutButton.IsEnabled = mainControls.QuickZoomResetButton.IsEnabled = mainControls.QuickRotateLeftButton.IsEnabled = mainControls.QuickRotateRightButton.IsEnabled = hasQuickCard && !video;
+            mainControls.QuickPreviousButton.IsEnabled = CanMoveQuick(-1);
+            mainControls.QuickNextButton.IsEnabled = CanMoveQuick(1);
+            mainControls.ListModeButton.IsEnabled = display != ReviewView.List;
+            mainControls.ThumbnailsModeButton.IsEnabled = display != ReviewView.Thumbnails;
+            mainControls.QuickModeButton.IsEnabled = Ready && focus != null && display != ReviewView.Quick;
+            mainControls.RefreshViewButton.IsEnabled = Ready;
         }
 
         sealed class WorkspaceNoteDraft
@@ -1145,7 +1136,7 @@ namespace MediaReviewer
             string key = String.Join(";", rows.Select(r => r.GroupId + ":" + r.ContentId));
             if (key == workspaceNoteKey)
                 return;
-            var notes = Box("NotesBox");
+            var notes = mainControls.NotesBox;
             swappingWorkspaceNote = true;
             try
             {
@@ -1182,8 +1173,8 @@ namespace MediaReviewer
             workspaceNoteDrafts.Clear();
             workspaceNoteKey = null;
             workspaceNoteGroups = new long[0];
-            Box("NotesBox").Clear();
-            Box("NotesBox").IsReadOnly = false;
+            mainControls.NotesBox.Clear();
+            mainControls.NotesBox.IsReadOnly = false;
         }
 
         void ForgetWorkspaceNoteDrafts(long[] groups)
@@ -1192,13 +1183,12 @@ namespace MediaReviewer
             foreach (string key in workspaceNoteDrafts.Where(pair => pair.Value.Groups.SequenceEqual(ordered)).Select(pair => pair.Key).ToArray())
                 workspaceNoteDrafts.Remove(key);
             if (workspaceNoteGroups.SequenceEqual(ordered))
-                Box("NotesBox").Clear();
-            Box("NotesBox").IsReadOnly = workspaceNoteDrafts.Count >= 128 && !workspaceNoteDrafts.ContainsKey(workspaceNoteKey ?? "");
+                mainControls.NotesBox.Clear();
+            mainControls.NotesBox.IsReadOnly = workspaceNoteDrafts.Count >= 128 && !workspaceNoteDrafts.ContainsKey(workspaceNoteKey ?? "");
         }
 
-        void SetPaneTab(string name, string direction, string action)
+        static void SetPaneTab(Button tab, string direction, string action)
         {
-            var tab = Button(name);
             tab.Content = direction;
             tab.ToolTip = action;
             AutomationProperties.SetName(tab, action);
@@ -1206,12 +1196,12 @@ namespace MediaReviewer
 
         void ShowPreviewPane(bool show)
         {
-            var pane = Get<FrameworkElement>("PreviewPane");
+            var pane = mainControls.PreviewPane;
             Visibility visibility = show ? Visibility.Visible : Visibility.Collapsed;
             if (pane.Visibility == visibility)
                 return;
-            var divider = Get<GridSplitter>("PreviewDivider");
-            var column = Get<ColumnDefinition>("PreviewColumn");
+            var divider = mainControls.PreviewDivider;
+            var column = mainControls.PreviewColumn;
             if (show)
             {
                 double width = workspace.PreviewWidth;
@@ -1236,8 +1226,8 @@ namespace MediaReviewer
 
         void UpdatePreviewWidthLimit()
         {
-            double width = Get<Grid>("ReviewArea").ActualWidth - Button("PreviewPaneButton").Width - 330;
-            Get<ColumnDefinition>("PreviewColumn").MaxWidth = Math.Max(PreviewMinWidth, Math.Min(PreviewMaxWidth, width));
+            double width = mainControls.ReviewArea.ActualWidth - mainControls.PreviewPaneButton.Width - 330;
+            mainControls.PreviewColumn.MaxWidth = Math.Max(PreviewMinWidth, Math.Min(PreviewMaxWidth, width));
         }
 
         void RestoreBounds()
@@ -1266,9 +1256,9 @@ namespace MediaReviewer
                     bounds.Width,
                     bounds.Height
                 };
-            workspace.TileSize = Get<Slider>("ThumbnailSize").Value;
-            if (Get<GridSplitter>("PreviewDivider").Visibility == Visibility.Visible)
-                workspace.PreviewWidth = Get<ColumnDefinition>("PreviewColumn").Width.Value;
+            workspace.TileSize = mainControls.ThumbnailSize.Value;
+            if (mainControls.PreviewDivider.Visibility == Visibility.Visible)
+                workspace.PreviewWidth = mainControls.PreviewColumn.Width.Value;
             workspace.Save();
         }
     }

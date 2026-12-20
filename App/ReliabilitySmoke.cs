@@ -172,8 +172,10 @@ namespace MediaReviewer
                 Until(() => engine.Ready || engine.Faulted, "UI database did not initialize");
                 Check((bool)boundary.Invoke(controller, new object[] { new PresentationFailureException(new FileFormatException("Malformed preview")) }), "A contained discarded preview failure must recover");
                 Check(engine.Ready && !engine.Faulted && controller.Window.IsEnabled, "A contained preview failure must leave safe review operations available");
-                controller.Window.UnregisterName("ActivityText");
-                typeof(ReviewerWindow).GetMethod("TickSafely", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(controller, null);
+                controller.RunUiUpdate(() =>
+                {
+                    throw new InvalidOperationException("Injected unexpected refresh failure");
+                });
                 Check(engine.Faulted && !controller.Window.IsEnabled, "Unknown UI state must disable writes and controls");
                 Until(() => engine.Closed, "UI fail-stop must close owned database work");
             }

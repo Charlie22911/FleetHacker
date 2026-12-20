@@ -20,13 +20,13 @@ namespace MediaReviewer
             paneSource = null;
             paneDecodeSide = 0;
             paneDesired = 0;
-            Get<Image>("PaneDetailImage").Source = null;
-            Text("PanePreviewStatus", "");
+            mainControls.PaneDetailImage.Source = null;
+            Text(mainControls.PanePreviewStatus, "");
         }
 
         void LoadPanePreview()
         {
-            var pane = Get<FrameworkElement>("PreviewPane");
+            var pane = mainControls.PreviewPane;
             var card = FocusedCard();
             var row = card == null ? null : card.Record;
             if (!Ready || display == ReviewView.Quick || !pane.IsVisible || row == null)
@@ -41,11 +41,11 @@ namespace MediaReviewer
                 ResetPanePreview();
             if (row.Status == "EVIDENCE" || row.SourceIsHistorical || String.IsNullOrEmpty(row.RootPath) || String.IsNullOrEmpty(row.RelativePath))
             {
-                Text("PanePreviewStatus", "Saved preview");
+                Text(mainControls.PanePreviewStatus, "Saved preview");
                 return;
             }
 
-            var image = Get<Image>("PaneDetailImage");
+            var image = mainControls.PaneDetailImage;
             var source = PresentationSource.FromVisual(image);
             double dpi = source == null || source.CompositionTarget == null ? 1 : Math.Max(source.CompositionTarget.TransformToDevice.M11, source.CompositionTarget.TransformToDevice.M22);
             var host = image.Parent as FrameworkElement;
@@ -65,7 +65,7 @@ namespace MediaReviewer
             if (same && (desired <= paneDecodeSide + 32 || (DateTime.UtcNow - paneSizeChanged).TotalMilliseconds < 200))
                 return;
             paneDecodeSide = desired;
-            Text("PanePreviewStatus", "Loading source preview…");
+            Text(mainControls.PanePreviewStatus, "Loading source preview…");
             paneLoader.QueueInspect(row, paneGeneration.Advance(), desired);
         }
 
@@ -77,9 +77,9 @@ namespace MediaReviewer
                 var card = FocusedCard();
                 if (!paneGeneration.Accept(result.Generation) || paneSource == null || card == null || !SamePreviewSource(paneSource, card.Record) || result.GroupId != paneSource.GroupId || result.ContentId != paneSource.ContentId)
                     continue;
-                Get<Image>("PaneDetailImage").Source = result.Image;
-                Text("PanePreviewStatus", result.Image == null ? "Saved preview — source unavailable" : "Source " + result.SourceWidth + " × " + result.SourceHeight + " · preview " + result.Image.PixelWidth + " × " + result.Image.PixelHeight);
-                Get<TextBlock>("PanePreviewStatus").ToolTip = result.Error;
+                mainControls.PaneDetailImage.Source = result.Image;
+                Text(mainControls.PanePreviewStatus, result.Image == null ? "Saved preview — source unavailable" : "Source " + result.SourceWidth + " × " + result.SourceHeight + " · preview " + result.Image.PixelWidth + " × " + result.Image.PixelHeight);
+                mainControls.PanePreviewStatus.ToolTip = result.Error;
             }
         }
     }

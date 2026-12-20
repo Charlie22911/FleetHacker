@@ -444,12 +444,15 @@ namespace MediaReviewer
         static void CheckAcceptedUnlockPresentationFailure(ReviewerWindow controller, ReviewerEngine engine)
         {
             var owner = controller.Window;
-            object message = owner.FindName("MessageText");
+            var message = (TextBlock)owner.FindName("MessageText");
+            var textProperty = System.ComponentModel.DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock));
+            const string failure = "Injected message update failure";
+            EventHandler failMessage = (sender, args) => { throw new InvalidOperationException(failure); };
             bool failed = false;
             byte[] owned = null;
             lock (Field<object>(engine, "operationGate"))
             {
-                owner.UnregisterName("MessageText");
+                textProperty.AddValueChanged(message, failMessage);
                 try
                 {
                     owner.Dispatcher.BeginInvoke(new Action(() =>
@@ -465,7 +468,7 @@ namespace MediaReviewer
                     }
                     catch (TargetInvocationException error)
                     {
-                        failed = error.InnerException is NullReferenceException;
+                        failed = error.GetBaseException().Message == failure;
                     }
 
                     var work = Field<System.Collections.Generic.Dictionary<string, OperationWork>>(engine, "operationStates").Values.Single(x => x.Progress.Kind == "VaultUnlock");
@@ -476,7 +479,7 @@ namespace MediaReviewer
                 }
                 finally
                 {
-                    owner.RegisterName("MessageText", message);
+                    textProperty.RemoveValueChanged(message, failMessage);
                     controller.GetType().GetField("task", Private).SetValue(controller, null);
                 }
             }

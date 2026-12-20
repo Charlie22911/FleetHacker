@@ -70,7 +70,7 @@ namespace MediaReviewer
 
         void UpdateStegoControls()
         {
-            var button = Button("SteganographyButton");
+            var button = mainControls.SteganographyButton;
             bool present = stegoPackage != null && stegoPackage.Present;
             button.Visibility = present ? Visibility.Visible : Visibility.Collapsed;
             button.IsEnabled = present && Ready && !closing;
@@ -205,7 +205,7 @@ namespace MediaReviewer
             bottom.Children.Add(resultActions);
             var openBucket = ActionButton("Open Steganography", () =>
             {
-                Combo("ViewBox").SelectedIndex = Array.IndexOf(BucketKeys, StegoFindings.Bucket);
+                mainControls.ViewBox.SelectedIndex = Array.IndexOf(BucketKeys, StegoFindings.Bucket);
                 dialog.Close();
             });
             openBucket.Name = "StegoOpenBucketButton";
@@ -391,7 +391,7 @@ namespace MediaReviewer
                     Message(r.Success ? r.Value : "Scan stopped before all photos were checked.");
                     if (!closed && r.Success && Ready && ReferenceEquals(engine, database))
                     {
-                        Combo("ViewBox").SelectedIndex = Array.IndexOf(BucketKeys, StegoFindings.Bucket);
+                        mainControls.ViewBox.SelectedIndex = Array.IndexOf(BucketKeys, StegoFindings.Bucket);
                         dialog.Close();
                         return;
                     }

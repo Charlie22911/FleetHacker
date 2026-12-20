@@ -327,7 +327,7 @@ namespace MediaReviewer
                 if (families.Length == 0)
                     return;
                 options.Families = families;
-                Combo("ModeBox").SelectedIndex = 2;
+                mainControls.ModeBox.SelectedIndex = 2;
                 dialog.Close();
             }));
             actions.Children.Add(ActionButton("Cancel", dialog.Close));
@@ -586,7 +586,7 @@ namespace MediaReviewer
             Menu(menu, "📏 Retention limits…", () => Work(engine.RequestOriginalLimits(), "Read retention limits", r => RetentionLimits(EvidenceFormat.Json().Deserialize<OriginalStorageLimits>(r.Value))));
             Menu(menu, "🔑 Change Supervisor password…", ChangePassword);
             Menu(menu, "🔐 Save encrypted database copy…", SaveEncryptedCopy);
-            Menu(menu, "📌 Use current source path as default", () => ChangeDefaultSource(Box("SourceBox").Text.Trim()));
+            Menu(menu, "📌 Use current source path as default", () => ChangeDefaultSource(mainControls.SourceBox.Text.Trim()));
             Menu(menu, "✖ Clear default source path", () => ChangeDefaultSource(""));
             Menu(menu, "🔗 Sources / reconnect…", ManageSources);
             Menu(menu, "📁 Open database folder", () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.GetDirectoryName(engine.DatabasePath)) { UseShellExecute = true }));
@@ -661,7 +661,7 @@ namespace MediaReviewer
         {
             var menu = CreateThemedMenu();
             PopulateMaintenanceItems(menu);
-            menu.PlacementTarget = Button("MaintenanceButton");
+            menu.PlacementTarget = mainControls.MaintenanceButton;
             menu.IsOpen = true;
         }
 
@@ -694,7 +694,7 @@ namespace MediaReviewer
             };
             var dialog = Dialog("Skip older files", body, 430, 240);
             body.Children.Add(Label("Skip files older than how many years? (Enter 0 to include all files regardless of age.)"));
-            var box = Editor(Box("AgeBox").Text, 8);
+            var box = Editor(mainControls.AgeBox.Text, 8);
             body.Children.Add(box);
             var actions = Bar();
             body.Children.Add(actions);
@@ -703,7 +703,7 @@ namespace MediaReviewer
                 int n;
                 if (!Int32.TryParse(box.Text.Trim(), out n) || n < 0 || n > ScanOptions.MaxModifiedAgeYears)
                     return;
-                Box("AgeBox").Text = n.ToString(CultureInfo.InvariantCulture);
+                mainControls.AgeBox.Text = n.ToString(CultureInfo.InvariantCulture);
                 dialog.DialogResult = true;
             });
             apply.IsDefault = true;
@@ -718,14 +718,14 @@ namespace MediaReviewer
             var openCatalog = new MenuItem
             {
                 Header = "📂 Open or create database…",
-                IsEnabled = Button("CatalogButton").IsEnabled
+                IsEnabled = mainControls.CatalogButton.IsEnabled
             };
             openCatalog.Click += (s, e) => Guard(ChooseDatabase);
             menu.Items.Add(openCatalog);
             menu.Items.Add(new Separator());
             var scanSub = new MenuItem
             {
-                Header = "⚙ Scan settings (" + Mode() + " · " + Number("WorkerBox") + " workers)"
+                Header = "⚙ Scan settings (" + Mode() + " · " + Number(mainControls.WorkerBox) + " workers)"
             };
             string[] modes =
             {
@@ -736,14 +736,14 @@ namespace MediaReviewer
             for (int i = 0; i < modes.Length; i++)
             {
                 int idx = i;
-                bool active = Combo("ModeBox").SelectedIndex == idx;
+                bool active = mainControls.ModeBox.SelectedIndex == idx;
                 var mItem = new MenuItem
                 {
                     Header = "Scan depth: " + modes[i] + (active ? "  (Active)" : "")
                 };
                 mItem.Click += (s, e) => Guard(() =>
                 {
-                    Combo("ModeBox").SelectedIndex = idx;
+                    mainControls.ModeBox.SelectedIndex = idx;
                 });
                 scanSub.Items.Add(mItem);
             }
@@ -753,19 +753,19 @@ namespace MediaReviewer
             Menu(scanSub, "⚡ Scan options (AppData, ZIPs, Renamed files, Full SHA-256)…", ChooseOptions);
             var workersSub = new MenuItem
             {
-                Header = "👷 Worker threads (" + Number("WorkerBox") + ")"
+                Header = "👷 Worker threads (" + Number(mainControls.WorkerBox) + ")"
             };
             for (int w = 1; w <= 8; w++)
             {
                 int count = w;
-                bool active = Number("WorkerBox") == count;
+                bool active = Number(mainControls.WorkerBox) == count;
                 var wItem = new MenuItem
                 {
                     Header = count + " worker" + (count == 1 ? "" : "s") + (active ? "  (Active)" : "")
                 };
                 wItem.Click += (s, e) => Guard(() =>
                 {
-                    Combo("WorkerBox").SelectedItem = count;
+                    mainControls.WorkerBox.SelectedItem = count;
                 });
                 workersSub.Items.Add(wItem);
             }
@@ -773,7 +773,7 @@ namespace MediaReviewer
             scanSub.Items.Add(workersSub);
             var ageSub = new MenuItem
             {
-                Header = "📅 Skip files older than (" + (Box("AgeBox").Text.Trim() == "0" ? "All ages" : Box("AgeBox").Text.Trim() + " yrs") + ")"
+                Header = "📅 Skip files older than (" + (mainControls.AgeBox.Text.Trim() == "0" ? "All ages" : mainControls.AgeBox.Text.Trim() + " yrs") + ")"
             };
             foreach (int yrs in new[]
             {
@@ -788,7 +788,7 @@ namespace MediaReviewer
             )
             {
                 int y = yrs;
-                bool active = Box("AgeBox").Text.Trim() == y.ToString(CultureInfo.InvariantCulture);
+                bool active = mainControls.AgeBox.Text.Trim() == y.ToString(CultureInfo.InvariantCulture);
                 string label = (y == 0 ? "0 years (Include all files)" : y + " year" + (y == 1 ? "" : "s")) + (active ? "  (Active)" : "");
                 var aItem = new MenuItem
                 {
@@ -796,7 +796,7 @@ namespace MediaReviewer
                 };
                 aItem.Click += (s, e) => Guard(() =>
                 {
-                    Box("AgeBox").Text = y.ToString(CultureInfo.InvariantCulture);
+                    mainControls.AgeBox.Text = y.ToString(CultureInfo.InvariantCulture);
                 });
                 ageSub.Items.Add(aItem);
             }
@@ -815,7 +815,7 @@ namespace MediaReviewer
             var draftCheck = new MenuItem
             {
                 Header = "AI draft check…",
-                IsEnabled = Button("AiDraftButton").IsEnabled
+                IsEnabled = mainControls.AiDraftButton.IsEnabled
             };
             draftCheck.Click += (s, e) => Guard(ShowDraftReview);
             menu.Items.Add(draftCheck);
@@ -866,7 +866,7 @@ namespace MediaReviewer
                     Message(r.Error);
             }));
             menu.Items.Add(logItem);
-            Menu(menu, "💡 Guide & shortcuts", () => Button("HelpButton").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)));
+            Menu(menu, "💡 Guide & shortcuts", () => mainControls.HelpButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)));
             Menu(menu, "♥ About Media Review", About);
             menu.PlacementTarget = target;
             menu.IsOpen = true;
@@ -880,7 +880,7 @@ namespace MediaReviewer
             };
             var dialog = Dialog("Reconnect all sources", body, 650, 285);
             body.Children.Add(Label("Enter the actual media root. You can use a UNC share, mapped drive, or the local folder on the file server."));
-            var path = Editor(Box("SourceBox").Text, 32767);
+            var path = Editor(mainControls.SourceBox.Text, 32767);
             body.Children.Add(path);
             var actions = Bar();
             body.Children.Add(actions);

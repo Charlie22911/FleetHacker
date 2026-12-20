@@ -455,7 +455,7 @@ namespace MediaReviewer
             top.Children.Add(actions);
             var reviewActions = new WrapPanel();
             top.Children.Add(reviewActions);
-            var reviewer = Editor(row.Reviewer == "" ? Box("ReviewerBox").Text : row.Reviewer, 128);
+            var reviewer = Editor(row.Reviewer == "" ? mainControls.ReviewerBox.Text : row.Reviewer, 128);
             reviewer.Width = 135;
             var notes = Editor(row.Notes);
             notes.Name = "InspectNotesEditor";
