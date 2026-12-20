@@ -18,10 +18,10 @@ namespace MediaReviewer {
             Func<string,string,CancellationToken,object> run=(folder,hash,token)=>probe.Invoke(null,new object[]{folder,hash,token});
             var missing=run(directory,new string('0',64),CancellationToken.None);
             Check(!(bool)Value(missing,"Present"),"An absent companion must not expose analysis");
-            string filename=Path.Combine(directory,"FleetHacker.Steganography.exe");File.WriteAllText(filename,"not an executable");
+            string filename=Path.Combine(directory,StegoCompanion.FileName);File.WriteAllText(filename,"not an executable");
             var invalid=run(directory,new string('0',64),CancellationToken.None);
             Check((bool)Value(invalid,"Present")&&!(bool)Value(invalid,"Trusted"),"A neighboring file must not be trusted by filename alone");
-            string own;using(var current=Process.GetCurrentProcess())own=Path.Combine(Path.GetDirectoryName(current.MainModule.FileName),"FleetHacker.Steganography.exe");
+            string own;using(var current=Process.GetCurrentProcess())own=StegoCompanion.ResolvePath(Path.GetDirectoryName(current.MainModule.FileName));
             Check(File.Exists(own),"The development companion must be built before this check");File.Copy(own,filename,true);
             string pin;using(var hash=SHA256.Create())using(var input=File.OpenRead(filename))pin=BitConverter.ToString(hash.ComputeHash(input)).Replace("-","").ToLowerInvariant();
             var valid=run(directory,pin,CancellationToken.None);

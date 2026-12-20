@@ -218,12 +218,12 @@ namespace MediaReviewer {
         static void CheckLocalFile(string file){
             string root=Path.GetPathRoot(file);
             if(root.Length!=3 || root[1]!=':' || new DriveInfo(root).DriveType!=DriveType.Fixed)
-                throw new InvalidOperationException("Run FleetHacker and its model file from a local fixed drive for AI draft review.");
+                throw new InvalidOperationException("Run the application and its model file from a local fixed drive for AI draft review.");
             string item=root;
             foreach(string component in file.Substring(root.Length).Split(Path.DirectorySeparatorChar)){
                 item=Path.Combine(item,component);
                 try{if((File.GetAttributes(Paths.Io(item))&(FileAttributes.ReparsePoint|FileAttributes.Offline))!=0)throw new InvalidOperationException("AI draft review requires a local folder and model file without offline or redirected files.");}
-                catch(FileNotFoundException){throw new FileNotFoundException("Place the approved "+Path.GetFileName(file)+" next to FleetHacker.exe.");}
+                catch(FileNotFoundException){throw new FileNotFoundException("Place the approved "+Path.GetFileName(file)+" beside the application.");}
             }
         }
 

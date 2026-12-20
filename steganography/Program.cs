@@ -10,12 +10,14 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
-namespace FleetHacker.Steganography {
+namespace MediaReviewer.Steganography {
     sealed class Entry {public string path{get;set;}public long size{get;set;}public string sha256{get;set;}}
     sealed class Manifest {public int ProtocolVersion{get;set;}public bool FullCoverage{get;set;}public object[] Engines{get;set;}public Entry[] Files{get;set;}}
     static class Program {
         static readonly JavaScriptSerializer Json=new JavaScriptSerializer {MaxJsonLength=16000000,RecursionLimit=24};
         static string Read(TextReader reader,int limit){var text=new StringBuilder();int ch;while((ch=reader.Read())!=-1 && ch!='\n'){if(text.Length>=limit)throw new InvalidDataException("Response exceeds its limit");text.Append((char)ch);}if(ch==-1 && text.Length==0)throw new EndOfStreamException();return text.ToString().TrimEnd('\r');}
+        // Keep the version 1 identity for compatibility with released Windows builds.
+        const string ProtocolProduct="FleetHacker.Steganography";
         static void Reply(object value){Console.Out.WriteLine(Json.Serialize(value));Console.Out.Flush();}
         static void Extract(string work,Manifest manifest){
             string root=Path.Combine(work,"engines");if(Directory.Exists(root))throw new IOException("Analysis directory already exists");Directory.CreateDirectory(root);
@@ -52,7 +54,7 @@ namespace FleetHacker.Steganography {
                 Manifest manifest;using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(args[0]=="--capabilities" ? "EngineCapabilities.json" : "EngineManifest.json")){
                     if(stream==null)throw new InvalidDataException("Analysis manifest unavailable");using(var reader=new StreamReader(stream))manifest=Json.Deserialize<Manifest>(reader.ReadToEnd());
                 }
-                if(args[0]=="--capabilities"){Reply(new {Product="FleetHacker.Steganography",ProtocolVersion=1,Nonce=nonce,FullCoverage=manifest.FullCoverage,Engines=manifest.Engines});return 0;}
+                if(args[0]=="--capabilities"){Reply(new {Product=ProtocolProduct,ProtocolVersion=1,Nonce=nonce,FullCoverage=manifest.FullCoverage,Engines=manifest.Engines});return 0;}
                 var init=Json.Deserialize<Dictionary<string,string>>(Read(Console.In,65536));string work=Path.GetFullPath(init["Work"]);
                 if(!Directory.Exists(work) || (File.GetAttributes(work)&FileAttributes.ReparsePoint)!=0 || File.ReadAllText(Path.Combine(work,".fh-stego-owner"))!=nonce)throw new InvalidDataException("Invalid analysis workspace");
                 Extract(work,manifest);string root=Path.Combine(work,"engines");
@@ -60,10 +62,10 @@ namespace FleetHacker.Steganography {
                 start.EnvironmentVariables["TEMP"]=work;start.EnvironmentVariables["TMP"]=work;start.EnvironmentVariables.Remove("PYTHONPATH");start.EnvironmentVariables.Remove("PYTHONHOME");
                 using(var worker=Process.Start(start)){
                     Task drain=Task.Run(()=>{while(worker.StandardError.Read()!=-1){}});
-                    Reply(new {Product="FleetHacker.Steganography",ProtocolVersion=1,Nonce=nonce,Stage="ready"});
+                    Reply(new {Product=ProtocolProduct,ProtocolVersion=1,Nonce=nonce,Stage="ready"});
                     try{while(true){string line;try{line=Read(Console.In,65536);}catch(EndOfStreamException){break;}
                         worker.StandardInput.WriteLine(line);worker.StandardInput.Flush();string result=Read(worker.StandardOutput,1048576);
-                        Reply(new {Product="FleetHacker.Steganography",ProtocolVersion=1,Nonce=nonce,Stage="result",Result=result});
+                        Reply(new {Product=ProtocolProduct,ProtocolVersion=1,Nonce=nonce,Stage="result",Result=result});
                     }}finally{worker.StandardInput.Close();if(!worker.WaitForExit(2000))worker.Kill();worker.WaitForExit();drain.GetAwaiter().GetResult();}
                 }
                 return 0;

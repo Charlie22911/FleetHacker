@@ -1,6 +1,6 @@
 from pathlib import Path
 import shutil,tomllib,json,hashlib,os
-project=Path(__file__).resolve().parents[1];work=project/'.build/stego';cache=Path(os.environ.get('MCR_STEGO_CACHE','/root/.cache/fleethacker-stego'))/'cargo/registry';dest=work/'third-party-source/rust-crates';notices=work/'runtime/binwalk/notices';dest.mkdir(parents=True,exist_ok=True)
+project=Path(__file__).resolve().parents[1];work=project/'.build/stego';cache=Path(os.environ.get('MCR_STEGO_CACHE',project/'.build/stego-cache'))/'cargo/registry';dest=work/'third-party-source/rust-crates';notices=work/'runtime/binwalk/notices';dest.mkdir(parents=True,exist_ok=True)
 records=[]
 for package in tomllib.loads((project/'steganography/binwalk.Cargo.lock').read_text())['package']:
  if not package.get('source','').startswith('registry+'):continue

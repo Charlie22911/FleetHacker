@@ -7,14 +7,14 @@ work=${MCR_AI_WORK:-"$root/.build/ai"}
 mkdir -p "$work"
 archive="$work/opencv-5.0.0.tar.gz"
 pin sha256 b0528f5a1d379d59d4701cb28c36e22214cc51cf64594e5b56f2d3e6c0233095 \
-    https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/5.0.0 "$archive" /dev/null
+    https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/5.0.0 "$archive"
 if [[ ! -f "$work/opencv-5.0.0/CMakeLists.txt" ]]; then tar xf "$archive" -C "$work"; fi
 src="$work/opencv-5.0.0"
 # OpenCV 5's vendored MLAS selects the POSIX allocator under clang MinGW.
 # Use the built-in CPU kernels on this toolchain.
 mlas="$src/3rdparty/mlas/CMakeLists.txt"
-if ! grep -q 'FleetHacker MinGW' "$mlas"; then
-    sed -i '1i if(MINGW) # FleetHacker MinGW\n  return()\nendif()' "$mlas"
+if ! grep -Eq 'if\(MINGW\) # (FleetHacker|MCR) MinGW' "$mlas"; then
+    sed -i '1i if(MINGW) # MCR MinGW\n  return()\nendif()' "$mlas"
 fi
 cat > "$work/windows.cmake" <<EOF
 set(CMAKE_SYSTEM_NAME Windows)

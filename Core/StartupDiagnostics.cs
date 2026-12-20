@@ -16,7 +16,7 @@ namespace MediaReviewer {
                 case 0xc0000139:reason="A required DLL entry point is unavailable on this Windows installation.";break;
                 case 0xc000007b:reason="Windows rejected an executable or DLL image format.";break;
                 case 0xc0000142:reason="A DLL failed to initialize.";break;
-                case 0xc000001d:reason="Windows reported an illegal instruction; the exact CPU/build compatibility needs checking.";break;
+                case 0xc000001d:reason="Windows reported an illegal instruction. Check the processor requirements for this build.";break;
                 case 0xc0000022:reason="Windows reported access denied.";break;
                 case 0xc0000428:reason="Windows could not verify an image signature or hash.";break;
                 case 0xc0000017:case 0xc000009a:case 0xc000012d:reason="Windows reported insufficient memory or system resources.";break;
@@ -37,11 +37,11 @@ namespace MediaReviewer {
         [StructLayout(LayoutKind.Sequential)] sealed class MemoryStatus {public uint Length=(uint)Marshal.SizeOf(typeof(MemoryStatus)),Load;public ulong TotalPhysical,AvailablePhysical,TotalPageFile,AvailablePageFile,TotalVirtual,AvailableVirtual,AvailableExtendedVirtual;}
         [DllImport("kernel32.dll",SetLastError=true)]static extern bool GlobalMemoryStatusEx([In,Out]MemoryStatus value);
         public static void EnvironmentDetails(string directory){
-            Record(directory,"Media Compliance Reviewer "+Product.Version+"; CLR "+Environment.Version+"; 64-bit process="+Environment.Is64BitProcess+"; logical CPUs="+Environment.ProcessorCount);
+            Record(directory,Product.Name+" "+Product.DotNetVersion+"; CLR "+Environment.Version+"; 64-bit process="+Environment.Is64BitProcess+"; logical CPUs="+Environment.ProcessorCount);
             Record(directory,"Windows="+RegistryText(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","ProductName")+"; build="+RegistryText(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber")+"."+RegistryText(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","UBR")+"; .NET Framework release="+RegistryText(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full","Release"));
             Record(directory,"CPU="+RegistryText(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString")+"; manufacturer="+RegistryText(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS","SystemManufacturer"));
             try{var memory=new MemoryStatus();if(GlobalMemoryStatusEx(memory))Record(directory,"Physical total/available="+memory.TotalPhysical+"/"+memory.AvailablePhysical+" bytes; commit limit/available="+memory.TotalPageFile+"/"+memory.AvailablePageFile+" bytes");}catch(Exception){}
-            Record(directory,"Decoder isolation: source job memory limit=384 MiB; on-demand saved WebP job limit=192 MiB; active process limit=2 per job (helper plus one media tool). No machine policy changes.");
+            Record(directory,"Decoder isolation: source job memory limit=384 MiB; on-demand saved WebP job limit=192 MiB; active process limit=2 per job (helper plus one media tool).");
         }
     }
 }

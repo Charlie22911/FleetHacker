@@ -6,7 +6,7 @@ work="$root/.build"
 source "$root/native/dependencies.sh"
 archive="$downloads/sqlite-amalgamation-3540100.zip"
 pin sha3-256 92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30 \
-    https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip "$archive" "$reference/dotnet-native/sqlite-amalgamation.zip"
+    https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip "$archive"
 sqlite="$work/sqlite-amalgamation-3540100"
 if [[ ! -f "$sqlite/sqlite3.c" ]]; then python3 -m zipfile -e "$archive" "$work"; fi
 cd "$work"

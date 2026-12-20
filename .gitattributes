@@ -1,3 +1,7 @@
 native/*.sh text eol=lf
 steganography/*.sh text eol=lf
 browser/** -text
+browser/README.md whitespace=cr-at-eol
+browser/build.cjs whitespace=cr-at-eol
+browser/desktop-contract.cjs whitespace=cr-at-eol
+browser/windows-backup-vfs.js whitespace=cr-at-eol

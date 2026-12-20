@@ -1,19 +1,19 @@
 # Beta packages
 
-Each beta release has two uploaded ZIP files:
+The package script produces two ZIP files. See the [beta release](https://github.com/Charlie22911/FleetHacker/releases/tag/v0.3.34-beta.1) for the files already published.
 
-- **FleetHacker-Windows-Beta.zip** is the runnable Windows package. It contains the application, matching hidden-data companion, approved Marqo model, a start guide and a Help folder. It contains no source archives, build tools or diagnostic symbols.
-- **FleetHacker-Source-Beta.zip** is the developer package. `FleetHacker/` contains the complete committed repository. `Dependencies/` contains the bundled companion and encrypted-SQLite source archives. `Diagnostics/` contains the matching PDB and build identities.
+- **Media-Compliance-Reviewer-Windows-Beta.zip** is the runnable Windows package. It contains the application, matching hidden-data companion, approved Marqo model, a start guide and a Help folder. It contains no source archives, build tools or diagnostic symbols.
+- **Media-Compliance-Reviewer-Source-Beta.zip** is the developer package. `Media-Compliance-Reviewer/` contains the complete committed repository. `Dependencies/` contains the bundled companion and encrypted-SQLite source archives. `Diagnostics/` contains the matching PDB and build identities.
 
 Gemma is an optional advanced model. Its two weights total about 3.4 GB and are separate model downloads linked in the README. The Windows package includes Marqo for AI review without those files.
 
 ## Create packages
 
-Build and verify the executable and companion first. Commit the source and documentation, then run `package.ps1` from a clean checkout. Supply the matching companion, approved Marqo model and corresponding dependency source bundles:
+Build and verify the executable and companion first. Commit the source and documentation, then run `package.ps1` from a clean Git checkout. An extracted source ZIP can be built directly, but packaging requires Git metadata for the source commit. Supply the matching companion, approved Marqo model and corresponding dependency source bundles:
 
 ```powershell
 .\package.ps1 `
-    -Companion '.\dist\FleetHacker.Steganography.exe' `
+    -Companion '.\dist\MediaComplianceReviewer.Steganography.exe' `
     -MarqoModel 'C:\Models\Marqo-NSFW-384.onnx' `
     -SteganographySource 'C:\Sources\Steganography-Third-Party-Source.zip' `
     -SqliteCipherSource '.\.build\downloads\sqlite3mc-2.6.1-source.zip'

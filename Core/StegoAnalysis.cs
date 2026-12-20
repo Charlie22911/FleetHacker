@@ -44,7 +44,7 @@ namespace MediaReviewer {
                 if(!ready || closing || faulted || reportActive || sourceConnectionBusy || DraftReviewActive || stegoActive || stegoPolicyActive || scan!=null&&!scan.Finished)throw new InvalidOperationException("Wait for the scan or analysis to finish before starting hidden data analysis");
                 if(stegoThread!=null && stegoThread.IsAlive)throw new InvalidOperationException("The previous analysis is finishing; try again shortly");
                 lock(stegoGate){stegoCancel=CancellationTokenSource.CreateLinkedTokenSource(stop.Token);stegoProgress=new OperationProgress {RequestId=id,Kind="Hidden data scan",State="running",Stage="Getting ready…",Total=null,Unit="items"};stegoActive=true;
-                    stegoThread=new Thread(()=>StegoMain(id,options,factory)){IsBackground=true,Name="FleetHacker hidden data scan"};stegoThread.Start();}
+                    stegoThread=new Thread(()=>StegoMain(id,options,factory)){IsBackground=true,Name="Hidden data scan"};stegoThread.Start();}
             }return id;
         }
         void StegoMain(string request,StegoScanOptions options,Func<string,string,CancellationToken,IStegoSession> factory){

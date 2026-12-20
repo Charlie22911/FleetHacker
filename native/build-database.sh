@@ -3,7 +3,7 @@ set -euo pipefail
 # Sourced by build.sh after verifying the upstream SQLite amalgamation.
 mc_archive="$downloads/sqlite3mc-2.6.1-source.zip"
 pin sha256 3f43e7fa28d53c5083ba33b3ac8311e3115d2f2297a61faddf357563f5c6d121 \
-    https://github.com/utelle/SQLite3MultipleCiphers/archive/refs/tags/v2.6.1.zip "$mc_archive" "$mc_archive"
+    https://github.com/utelle/SQLite3MultipleCiphers/archive/refs/tags/v2.6.1.zip "$mc_archive"
 mc="$work/SQLite3MultipleCiphers-2.6.1"
 if [[ ! -f "$mc/src/sqlite3mc.c" ]]; then python3 -m zipfile -e "$mc_archive" "$work"; fi
 patched="$mc/src/sqlite3patched.c"

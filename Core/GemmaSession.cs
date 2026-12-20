@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace MediaReviewer {
-    // The catalog serializes access: a draft borrows the loaded worker until it finishes.
+    // The database engine serializes access so a draft owns the loaded worker until it finishes.
     internal sealed class GemmaSession {
         readonly bool cpuOnly;
         readonly string criteria;

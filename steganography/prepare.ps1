@@ -41,6 +41,7 @@ if($LASTEXITCODE -ne 0){throw 'Pinned file helper preparation failed'}
 & $python "$PSScriptRoot/prepare-rust.py"
 if($LASTEXITCODE -ne 0){throw 'Private Rust preparation failed'}
 $linuxRoot=& wsl.exe -d Ubuntu-24.04 -- wslpath -a -u $project
+if($LASTEXITCODE -ne 0){throw 'Cannot locate the Windows project inside WSL.'}
 & wsl.exe -d Ubuntu-24.04 -- bash "$linuxRoot/steganography/build-binwalk.sh"
 if($LASTEXITCODE -ne 0){throw 'Native Binwalk preparation failed'}
 & $python "$PSScriptRoot/prepare-notices.py"

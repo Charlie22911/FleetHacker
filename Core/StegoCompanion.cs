@@ -24,7 +24,16 @@ namespace MediaReviewer {
         public StegoEngineCapability[] Engines=new StegoEngineCapability[0];
     }
     internal static class StegoCompanion {
-        internal const string FileName="FleetHacker.Steganography.exe";
+        internal const string FileName="MediaComplianceReviewer.Steganography.exe";
+
+        // The released companion uses the legacy filename and protocol identity.
+        // Both filenames still require the exact companion hash embedded in the application.
+        internal const string ProtocolProduct="FleetHacker.Steganography";
+        internal static string ResolvePath(string directory){
+            string path=Path.Combine(directory,FileName);
+            if(File.Exists(path))return path;
+            return Path.Combine(directory,"FleetHacker.Steganography.exe");
+        }
         internal static string WireJson(string value){var ascii=new StringBuilder(value.Length);foreach(char ch in value){if(ch>127)ascii.Append("\\u").Append(((int)ch).ToString("x4",System.Globalization.CultureInfo.InvariantCulture));else ascii.Append(ch);}return ascii.ToString();}
         internal static string EmbeddedPin(){
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Steganography.sha256")){
@@ -54,7 +63,7 @@ namespace MediaReviewer {
                     while(!reply.IsCompleted){token.ThrowIfCancellationRequested();if(clock.ElapsedMilliseconds>=10000)throw new TimeoutException("Companion capability check timed out");Thread.Sleep(20);}
                     token.ThrowIfCancellationRequested();
                     var caps=new JavaScriptSerializer {MaxJsonLength=65536,RecursionLimit=12}.Deserialize<StegoCapabilities>(reply.GetAwaiter().GetResult());
-                    if(caps==null || caps.Product!="FleetHacker.Steganography" || caps.ProtocolVersion!=1 || caps.Nonce!=nonce || caps.Engines==null || caps.Engines.Length>16)throw new InvalidDataException("Incompatible companion protocol");
+                    if(caps==null || caps.Product!=ProtocolProduct || caps.ProtocolVersion!=1 || caps.Nonce!=nonce || caps.Engines==null || caps.Engines.Length>16)throw new InvalidDataException("Incompatible companion protocol");
                     var ids=new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
                     foreach(var engine in caps.Engines){
                         if(engine==null || String.IsNullOrEmpty(engine.Id) || engine.Id.Length>64 || !ids.Add(engine.Id) || engine.State!="unavailable" && engine.State!="available" || engine.Reason==null || engine.Reason.Length>1024 || engine.Formats==null || engine.Formats.Length>16 || engine.Formats.Any(f=>String.IsNullOrEmpty(f)||f.Length>16))throw new InvalidDataException("Invalid companion capability record");
@@ -70,7 +79,7 @@ namespace MediaReviewer {
             }
         }
         internal static StegoPackageInfo Probe(string directory,string expectedHash,CancellationToken token){
-            token.ThrowIfCancellationRequested();var info=new StegoPackageInfo();string path=Path.Combine(directory,FileName);
+            token.ThrowIfCancellationRequested();var info=new StegoPackageInfo();string path=ResolvePath(directory);
             try{
                 if(!File.Exists(path))return info;info.Present=true;
                 if(expectedHash==null || expectedHash.Length!=64 || !expectedHash.All(Uri.IsHexDigit)){info.Message="This application has no trusted analysis-package identity.";return info;}

@@ -24,7 +24,7 @@ The viewer reads Windows database schema 13 backups directly and opens them read
 
 ## Build from source
 
-Install Node.js 24. Run the following commands from `browser/` in the FleetHacker checkout or from the extracted browser source archive. The build uses the bundled browser sources and pinned WebAssembly runtimes. The base sources come from the [Media Compliance Reviewer source snapshot](https://github.com/Charlie22911/Media-Compliance-Reviewer/tree/4a3cb7d6735e10c1746836b06e2e553c434b8878).
+Install Node.js 24. Run the following commands from `browser/` in the repository checkout. The build uses the bundled browser sources and pinned WebAssembly runtimes. The base sources and third-party notices are checked in under `base/`.
 
 ```sh
 npm install
@@ -34,6 +34,6 @@ npm run check
 
 The output is written to `../dist/Media Compliance Reviewer WebAssembly.html`. The build limits embedded script, library, and decoder payload lines to 1,024 characters and keeps ordinary HTML formatting. It reconstructs packaged scripts locally when the page opens. Third-party notices are in `base/NOTICE.md` and the application's About dialog.
 
-The browser source includes a snapshot of the Windows theme palettes, database identifiers, and draft-review configuration. In the full project checkout, run `npm run sync:desktop` in the browser source folder to refresh it after changing those definitions. The build checks the snapshot against the Windows sources when they are present and requires an explicit backup adapter update for a new Windows database schema.
+The archived browser build uses a fixed snapshot of Windows theme and database settings. Its read-only backup viewer supports unencrypted schema 13 backups. Use the Windows application for newer or encrypted databases.
 
 Run `node test-browser.cjs` for offline startup, fullscreen, and read-only backup browsing in Chrome. Pass a Windows fixture database and a generated MP4 as arguments to also check playback in Inspect and Quick Review. Set `MEDIA_REVIEWER_TEST_BROWSER` to the Edge executable to run the same checks in Edge. Run `node test-firefox.cjs` with Mozilla’s geckodriver on PATH to verify Firefox’s create, scan, review, download, and reopen workflow. Set `MEDIA_REVIEWER_GECKODRIVER` to use an explicit driver path.

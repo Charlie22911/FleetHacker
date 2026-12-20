@@ -8,7 +8,6 @@ namespace MediaReviewer {
     }
     // One owner, one active command, one replaceable pending command, one view result
     // and one durable original-export outcome. Output receipts do not follow view generations.
-    // No PowerShell callback runs on this thread and no package is copied into a database.
     public sealed class EvidencePackageSession:IDisposable {
         static readonly object ownersGate=new object();static int owners;
         sealed class Work:IDisposable {

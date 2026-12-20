@@ -7,13 +7,13 @@ work=${MCR_GEMMA_WORK:-"$root/.build/gemma"}
 mkdir -p "$work"
 archive="$work/llama-b12141.tar.gz"
 pin sha256 6dad0746798a4a9d356bf58eb87bc0ad26699d51f0697cf32b2f2f2a57e965b9 \
-    https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b12141 "$archive" /dev/null
+    https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b12141 "$archive"
 if [[ ! -f "$work/llama.cpp-b12141/CMakeLists.txt" ]]; then tar xf "$archive" -C "$work"; fi
 sdk=vulkan-sdk-1.4.350.0
 pin sha256 70270d10bf2c1e074a06ee37a50b75d332993d1b80a1d9526eeed2da6d82ed22 \
-    "https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/$sdk" "$work/Vulkan-Headers-$sdk.tgz" /dev/null
+    "https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/$sdk" "$work/Vulkan-Headers-$sdk.tgz"
 pin sha256 9905d9341f20388adb852c77dd982f2c4d539fd68e6c1f1bcebf034715f2d1d5 \
-    "https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/refs/tags/$sdk" "$work/SPIRV-Headers-$sdk.tgz" /dev/null
+    "https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/refs/tags/$sdk" "$work/SPIRV-Headers-$sdk.tgz"
 for headers in Vulkan-Headers SPIRV-Headers; do
     if [[ ! -d "$work/$headers-$sdk/include" ]]; then tar xf "$work/$headers-$sdk.tgz" -C "$work"; fi
 done

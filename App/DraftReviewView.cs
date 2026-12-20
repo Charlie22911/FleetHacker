@@ -38,7 +38,7 @@ namespace MediaReviewer {
             if(available)model.Items.Add("Gemma 4 E2B · content review");
             model.SelectedIndex=available && useGemma ? 1 : 0;
             System.Windows.Automation.AutomationProperties.SetName(model,"AI review model");body.Children.Add(model);
-            if(!available)body.Children.Add(Label(DraftModelWorker.GemmaCpuSupported() ? "Place both Gemma GGUF files beside FleetHacker to enable Gemma." : "Gemma is not supported by this device's processor."));
+            if(!available)body.Children.Add(Label(DraftModelWorker.GemmaCpuSupported() ? "Place both Gemma GGUF files beside the application to enable Gemma." : "Gemma is not supported by this device's processor."));
 
             var gemmaPanel=new StackPanel {Name="GemmaReviewOptions"};body.Children.Add(gemmaPanel);
             gemmaPanel.Children.Add(Label("Scan detail"));

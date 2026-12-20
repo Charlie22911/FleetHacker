@@ -62,7 +62,7 @@ async function openWindowsBackup(file) {
     throw new Error('This database uses WAL. In the Windows reviewer, use Maintenance → Portable backup and select the new file.');
   }
   if (header.getUint32(60) !== windowsCatalogSchema) {
-    throw new Error('This viewer supports Windows schema ' + windowsCatalogSchema + '. Open the database in the current Windows reviewer and create a new portable backup.');
+    throw new Error('This viewer supports Windows schema ' + windowsCatalogSchema + '. Open newer or encrypted databases in the Windows application.');
   }
   const pageSize = header.getUint16(16) === 1 ? 65536 : header.getUint16(16);
   if (pageSize < 512 || pageSize > 65536 || (pageSize & (pageSize - 1)) ||

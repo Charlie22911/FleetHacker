@@ -8,7 +8,7 @@ codecs=${MCR_FFMPEG_SOURCE:-"$root/.build/ffmpeg-9.0.2"}
 if [[ -z ${MCR_FFMPEG_SOURCE:-} ]]; then
     archive="$downloads/ffmpeg-9.0.2.tar.xz"
     pin sha256 8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e \
-        https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz "$archive" "$reference/ffmpeg-build/ffmpeg.tar.xz"
+        https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz "$archive"
     if [[ ! -f "$codecs/configure" ]]; then tar xf "$archive" -C "$root/.build"; fi
 fi
 cd "$codecs"
@@ -27,7 +27,7 @@ cd "$codecs"
     > configure.log 2>&1
 make -j "${MCR_JOBS:-8}" > make.log 2>&1
 # Build the same frontend for embedding. It receives a fixed UTF-8 argument
-# list from FleetHacker's native worker rather than parsing the host argv.
+# list from the native playback worker. The standalone argument parser would replace it.
 printf '\nmcr-objects:\n\t@printf "%%s\\n" $(filter %%.o,$(OBJS-ffmpeg))\n' > mcr-objects.mk
 mapfile -t cli_objects < <(make -s -f Makefile -f mcr-objects.mk mcr-objects)
 test "${#cli_objects[@]}" -gt 10
