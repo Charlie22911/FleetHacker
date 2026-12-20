@@ -14,7 +14,7 @@ if(!$Application){$Application=Join-Path $PSScriptRoot 'dist/Media Compliance Re
 if(!$Symbols){$Symbols=Join-Path $PSScriptRoot '.build/Application.pdb'}
 if(!$ManagedAssembly){$ManagedAssembly=Join-Path $PSScriptRoot '.build/Application.exe'}
 if(!$OutputDirectory){$OutputDirectory=Join-Path $PSScriptRoot 'dist/packages'}
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
 function Hash([string]$Path){return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()}
 function AddFile($Zip,[string]$Path,[string]$Name){$null=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($Zip,$Path,$Name,[IO.Compression.CompressionLevel]::Optimal)}
 function AddText($Zip,[string]$Name,[string]$Text){$stream=$Zip.CreateEntry($Name).Open();try{$bytes=[Text.Encoding]::UTF8.GetBytes($Text);$stream.Write($bytes,0,$bytes.Length)}finally{$stream.Dispose()}}
