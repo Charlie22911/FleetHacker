@@ -242,12 +242,12 @@ static class IdentityIntegrityFixture {
     [STAThread] static int Main(){
         AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling",false);AppContext.SetSwitch("Switch.System.IO.BlockLongPaths",false);
         if(Environment.CommandLine.Contains("--preview-worker"))return DecoderProgram.Run();
-        root=Environment.GetEnvironmentVariable("FLEETHACKER_IDENTITY_TEST_ROOT");Directory.CreateDirectory(root);var results=new List<string>();int failed=0;
+        root=Environment.GetEnvironmentVariable("MCR_IDENTITY_TEST_ROOT");Directory.CreateDirectory(root);var results=new List<string>();int failed=0;
         try{Native.Initialize(Path.Combine(root,"native"));}catch(Exception e){File.WriteAllText(Path.Combine(root,"result.txt"),e.ToString(),new System.Text.UTF8Encoding(false));return 2;}
-        string filter=Environment.GetEnvironmentVariable("FLEETHACKER_IDENTITY_CASE");
+        string filter=Environment.GetEnvironmentVariable("MCR_IDENTITY_CASE");
         foreach(var test in new Action[]{Hashes,Scans,Reconnects,ReboundCandidate,ProblemRoots,SharedPendingRoot,OriginalVerification,LegacySafety,ReviewedConflict,CancelResume,Migration,PreviouslyPromotedCandidate}.Where(t=>String.IsNullOrEmpty(filter)||t.Method.Name==filter))try{test();results.Add("PASS "+test.Method.Name);}catch(Exception e){failed++;results.Add("FAIL "+test.Method.Name+": "+e);}
         if(results.Count==0){failed++;results.Add("FAIL Unknown identity regression case: "+filter);}
-        if(Environment.GetEnvironmentVariable("FLEETHACKER_IDENTITY_BENCHMARK")=="1")try{Benchmark();results.Add("PASS Benchmark");}catch(Exception e){failed++;results.Add("FAIL Benchmark: "+e);}
+        if(Environment.GetEnvironmentVariable("MCR_IDENTITY_BENCHMARK")=="1")try{Benchmark();results.Add("PASS Benchmark");}catch(Exception e){failed++;results.Add("FAIL Benchmark: "+e);}
         File.WriteAllLines(Path.Combine(root,"result.txt"),results,new System.Text.UTF8Encoding(false));return failed==0 ? 0 : 1;
     }
 }

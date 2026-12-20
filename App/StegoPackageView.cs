@@ -31,7 +31,7 @@ namespace MediaReviewer {
                     // Metadata only avoids repeating the availability handshake. An analysis
                     // launch must independently verify the package hash again.
                     string stamp;
-                    try{var file=new FileInfo(Path.Combine(directory,StegoCompanion.FileName));stamp=file.Exists ? file.Length+":"+file.LastWriteTimeUtc.Ticks : "absent";}
+                    try{var file=new FileInfo(StegoCompanion.ResolvePath(directory));stamp=file.Exists ? file.Name+":"+file.Length+":"+file.LastWriteTimeUtc.Ticks : "absent";}
                     catch(IOException){stamp=Guid.NewGuid().ToString("N");}
                     catch(UnauthorizedAccessException){stamp=Guid.NewGuid().ToString("N");}
                     if(previous!=null && stamp==stegoFileStamp)return previous;

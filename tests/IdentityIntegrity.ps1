@@ -33,9 +33,9 @@ try{$bytes=[IO.File]::ReadAllBytes($managed);if(-not [IdentityResourceUpdate]::U
 finally{if(-not [IdentityResourceUpdate]::EndUpdateResource($handle,-not $commit)){throw 'Cannot finish identity fixture resource.'}}
 $info=New-Object Diagnostics.ProcessStartInfo
 $info.FileName=$copy;$info.Arguments='--self-test';$info.UseShellExecute=$false
-$data=Join-Path $work.FullName 'data';$info.EnvironmentVariables['FLEETHACKER_IDENTITY_TEST_ROOT']=$data
-$info.EnvironmentVariables['FLEETHACKER_IDENTITY_BENCHMARK']=$(if($Benchmark){'1'}else{'0'})
-$info.EnvironmentVariables['FLEETHACKER_IDENTITY_CASE']=$Case
+$data=Join-Path $work.FullName 'data';$info.EnvironmentVariables['MCR_IDENTITY_TEST_ROOT']=$data
+$info.EnvironmentVariables['MCR_IDENTITY_BENCHMARK']=$(if($Benchmark){'1'}else{'0'})
+$info.EnvironmentVariables['MCR_IDENTITY_CASE']=$Case
 $process=[Diagnostics.Process]::Start($info)
 try{if(!$process.WaitForExit(180000)){$process.Kill();throw 'Identity fixture timed out.'};Get-Content -LiteralPath (Join-Path $data 'result.txt');if($process.ExitCode -ne 0){throw "Identity regression failed: $($process.ExitCode)"}}
 finally{$process.Dispose()}

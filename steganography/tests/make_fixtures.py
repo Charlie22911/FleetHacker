@@ -8,7 +8,7 @@ Image.fromarray(pixels).save(directory/'clean.png')
 memory=io.BytesIO()
 with zipfile.ZipFile(memory,'w',compression=zipfile.ZIP_DEFLATED) as archive:
     info=zipfile.ZipInfo('validation.txt',date_time=(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
-    archive.writestr(info,b'FLEETHACKER GENERATED VALIDATION PAYLOAD\n'*50)
+    archive.writestr(info,b'MEDIA COMPLIANCE REVIEWER GENERATED VALIDATION PAYLOAD\n'*50)
 payload=memory.getvalue();(directory/'payload.zip').write_bytes(payload)
 bits=np.unpackbits(np.frombuffer(payload,dtype=np.uint8));stego=pixels.copy().reshape(-1);stego[:len(bits)]=(stego[:len(bits)]&254)|bits
 Image.fromarray(stego.reshape(pixels.shape)).save(directory/'lsb.png')

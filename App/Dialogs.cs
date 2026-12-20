@@ -55,7 +55,7 @@ namespace MediaReviewer {
             var panel=new DockPanel {Margin=new Thickness(18)};var dialog=Dialog("About Media Compliance Reviewer",panel,720,560);
             var actions=Bar();actions.Children.Add(ActionButton("Close",dialog.Close));Dock(panel,actions,System.Windows.Controls.Dock.Bottom);
             var text=new StackPanel();panel.Children.Add(new ScrollViewer {Content=text,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
-            text.Children.Add(Label("Media Compliance Reviewer for Windows\n.NET development build · "+Product.DotNetVersion+" · "+Product.DotNetDate+"\nMade by "+Product.Author+", "+Product.Contributors+"\n"+Product.EventCredit));
+            text.Children.Add(Label(Product.Name+" for Windows\nVersion "+Product.DotNetVersion+" · "+Product.DotNetDate+"\nMade by "+Product.Author+", "+Product.Contributors));
             using(var resource=typeof(ReviewerWindow).Assembly.GetManifestResourceStream("COPYING.sqlite3mc"))
             using(var reader=new StreamReader(resource))text.Children.Add(new Expander {Header="Database encryption · SQLite3 Multiple Ciphers 2.6.1 · MIT",Content=Label("Authenticated ChaCha20-Poly1305 database pages. Source: https://github.com/utelle/SQLite3MultipleCiphers/tree/v2.6.1\n\n"+reader.ReadToEnd())});
             using(var resource=typeof(ReviewerWindow).Assembly.GetManifestResourceStream("COPYING.LGPLv2.1"))

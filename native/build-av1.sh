@@ -6,9 +6,9 @@ source "$root/native/dependencies.sh"
 archive="$downloads/dav1d-1.5.4.tar.xz"
 meson="$downloads/meson-1.9.2.whl"
 pin sha256 686616b7c69eb88d44459391ab25cac13b6647a3b288835c5784e71c1514a5c5 \
-    https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz "$archive" /dev/null
+    https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz "$archive"
 pin sha256 1a284dc1912929098a6462401af58dc49ae3f324e94814a38a8f1020cee07cba \
-    https://files.pythonhosted.org/packages/d7/ab/115470e7c6dcce024e43e2e00986864c56e48c59554bb19f4b02ed72814c/meson-1.9.2-py3-none-any.whl "$meson" /dev/null
+    https://files.pythonhosted.org/packages/d7/ab/115470e7c6dcce024e43e2e00986864c56e48c59554bb19f4b02ed72814c/meson-1.9.2-py3-none-any.whl "$meson"
 work="$root/.build"
 if [[ ! -f "$work/meson/mesonbuild/mesonmain.py" ]]; then python3 -m zipfile -e "$meson" "$work/meson"; fi
 if [[ ! -f "$work/dav1d-1.5.4/meson.build" ]]; then tar xf "$archive" -C "$work"; fi

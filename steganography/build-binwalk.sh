@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-work="$PWD/.build/stego"
-cache=${MCR_STEGO_CACHE:-/root/.cache/fleethacker-stego}
+root=$PWD
+source "$root/native/dependencies.sh"
+work="$root/.build/stego"
+export MCR_STEGO_CACHE=${MCR_STEGO_CACHE:-"$root/.build/stego-cache"}
+cache=$MCR_STEGO_CACHE
 mkdir -p "$cache/rust" "$cache/rust-unpack" "$cache/cargo" "$work/runtime/binwalk"
 for name in rustc-x86_64-unknown-linux-gnu cargo-x86_64-unknown-linux-gnu rust-std-x86_64-unknown-linux-gnu rust-std-x86_64-pc-windows-gnullvm; do
   if [[ ! -f "$cache/rust-unpack/$name.done" ]]; then
@@ -12,12 +15,12 @@ for name in rustc-x86_64-unknown-linux-gnu cargo-x86_64-unknown-linux-gnu rust-s
     touch "$cache/rust-unpack/$name.done"
   fi
 done
-export PATH="$cache/rust/bin:/root/.cache/fleethacker-ai/toolchain/bin:$PATH"
+export PATH="$cache/rust/bin:$toolchain:$PATH"
 export CARGO_HOME="$cache/cargo"
 unset CARGO_TARGET_DIR
-export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER=/root/.cache/fleethacker-ai/toolchain/bin/x86_64-w64-mingw32-clang
+export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER=$toolchain/x86_64-w64-mingw32-clang
 export CC_x86_64_pc_windows_gnullvm="$CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER"
-export AR_x86_64_pc_windows_gnullvm=/root/.cache/fleethacker-ai/toolchain/bin/llvm-ar
+export AR_x86_64_pc_windows_gnullvm="$toolchain/llvm-ar"
 export RUSTFLAGS='-C target-feature=+crt-static -C link-arg=-static'
 cd "$work/binwalk-source"
 # Kaleido's build-time downloader is unrelated to signature scanning and starts

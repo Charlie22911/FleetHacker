@@ -22,7 +22,7 @@ namespace MediaReviewer {
         internal StegoSession(string directory,string expected,CancellationToken token,Action<DecoderJob,Process> assign=null){
             Work=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Temp","FHStego-"+nonce);
             try{
-                string path=Path.Combine(directory,StegoCompanion.FileName);
+                string path=StegoCompanion.ResolvePath(directory);
                 pin=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
                 using(var hash=SHA256.Create()){
                     byte[] block=new byte[65536];int n;while((n=pin.Read(block,0,block.Length))>0){token.ThrowIfCancellationRequested();hash.TransformBlock(block,0,n,block,0);}hash.TransformFinalBlock(new byte[0],0,0);
@@ -53,7 +53,7 @@ namespace MediaReviewer {
             try{
                 while(!read.IsCompleted){token.ThrowIfCancellationRequested();if(clock.ElapsedMilliseconds>milliseconds)throw new TimeoutException("Analysis exceeded its processing-time limit");Thread.Sleep(25);}
                 token.ThrowIfCancellationRequested();var value=read.GetAwaiter().GetResult();
-                if(!value.ContainsKey("Product") || (string)value["Product"]!="FleetHacker.Steganography" || !value.ContainsKey("ProtocolVersion") || Convert.ToInt32(value["ProtocolVersion"])!=1 || !value.ContainsKey("Nonce") || (string)value["Nonce"]!=nonce || !value.ContainsKey("Stage") || (string)value["Stage"]!=stage)throw new InvalidDataException("Invalid analysis response identity");return value;
+                if(!value.ContainsKey("Product") || (string)value["Product"]!=StegoCompanion.ProtocolProduct || !value.ContainsKey("ProtocolVersion") || Convert.ToInt32(value["ProtocolVersion"])!=1 || !value.ContainsKey("Nonce") || (string)value["Nonce"]!=nonce || !value.ContainsKey("Stage") || (string)value["Stage"]!=stage)throw new InvalidDataException("Invalid analysis response identity");return value;
             }catch(Exception failure){Stop();try{read.GetAwaiter().GetResult();}catch{}if(failure is EndOfStreamException){string detail=drain==null ? "" : drain.GetAwaiter().GetResult();throw new IOException("Analysis worker ended before completing its response. "+detail,failure);}throw;}
         }
         internal string Analyze(string snapshot,string digest,CancellationToken token){

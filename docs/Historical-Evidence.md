@@ -2,7 +2,7 @@
 
 Evidence can retain a saved record after its source file is moved, deleted, changed or becomes inaccessible. Select the item, or choose **Select page** for a batch, and move it into **Evidence**. Enter the Supervisor password if prompted.
 
-When a matching original is available, FleetHacker retains and verifies its bytes. Otherwise it saves an encrypted historical snapshot containing the available preview, recorded fingerprint and size, saved locations, ownership and dates, review notes and steganography notes. A record without a preview or source location can still be retained. The original source records and review history remain in the database.
+When a matching original is available, the application retains and verifies its bytes. Otherwise it saves an encrypted historical snapshot containing the available preview, recorded fingerprint and size, saved locations, ownership and dates, review notes and steganography notes. A record without a preview or source location can still be retained. The original source records and review history remain in the database.
 
 Historical Evidence appears as **Original unavailable**. Open its saved details to view the protected snapshot. It is authenticated as a saved historical record; its missing original bytes have not been verified or retained. **Export original** is unavailable for these records.
 

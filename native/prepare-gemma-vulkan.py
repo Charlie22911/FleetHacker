@@ -20,14 +20,14 @@ replace(registry, '''#ifdef GGML_USE_VULKAN
     } else {
         GGML_LOG_DEBUG("Vulkan backend disabled by GGML_DISABLE_VULKAN environment variable\\n");
     }
-#endif''', '    // FleetHacker registers Vulkan explicitly inside the Auto GPU worker.')
+#endif''', '    // The Auto GPU worker registers Vulkan after choosing a device.')
 cmake = backend / "CMakeLists.txt"
 replace(cmake, '''find_package(Vulkan COMPONENTS glslc REQUIRED)
 
 if (DEFINED ENV{VULKAN_SDK})
     list(APPEND CMAKE_PREFIX_PATH "$ENV{VULKAN_SDK}")
 endif()
-find_package(SPIRV-Headers CONFIG REQUIRED)''', '''# FleetHacker uses headers and a build-time shader compiler. Resolve the Windows
+find_package(SPIRV-Headers CONFIG REQUIRED)''', '''# The cross-build uses headers and a build-time shader compiler. Resolve the Windows
 # system loader inside the opt-in GPU worker instead of importing it at startup.
 set(Vulkan_FOUND TRUE)''')
 replace(cmake, '    target_link_libraries(ggml-vulkan PRIVATE Vulkan::Vulkan)',

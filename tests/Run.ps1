@@ -1,6 +1,9 @@
 [CmdletBinding()]
-param([string]$Executable,[string]$Assembly=(Join-Path $PSScriptRoot '../.build/Application.exe'),[switch]$ManagedOnly,[switch]$NonInteractive,[string]$SteganographyFixture,[string]$VideoFixture,[string]$PlaybackFixtures,[string[]]$PreviewFixtures,[string]$HtmlFixture,[string]$DraftModel)
+param([string]$Executable,[string]$Assembly,[switch]$ManagedOnly,[switch]$NonInteractive,[string]$SteganographyFixture,[string]$VideoFixture,[string]$PlaybackFixtures,[string[]]$PreviewFixtures,[string]$HtmlFixture,[string]$DraftModel)
 $ErrorActionPreference='Stop'
+if(!$Assembly){$Assembly=Join-Path $PSScriptRoot '../.build/Application.exe'}
+if(!(Test-Path -LiteralPath $Assembly -PathType Leaf)){throw 'Build the managed assembly and matching PDB first.'}
+if(!$ManagedOnly -and (!$Executable -or !(Test-Path -LiteralPath $Executable -PathType Leaf))){throw 'Supply the fully linked portable executable, or choose -ManagedOnly.'}
 $summary=[Collections.Generic.List[object]]::new()
 $report=New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot ('../.build/regression-'+[guid]::NewGuid().ToString('N')))
 function Suite([string]$Name,[scriptblock]$Body,[string]$SkipReason=''){
@@ -15,13 +18,19 @@ function AppCheck([string]$Mode){
     $process=[Diagnostics.Process]::Start($info)
     try{$errors=$process.StandardError.ReadToEndAsync();$output=$process.StandardOutput.ReadToEndAsync();if(!$process.WaitForExit(180000)){$process.Kill();throw "$Mode timed out"};if($process.ExitCode -ne 0){throw $errors.Result};$output.Result}finally{$process.Dispose()}
 }
-$managedMissing=if(!(Test-Path -LiteralPath $Assembly -PathType Leaf)){'Build the managed assembly and matching PDB first.'}else{''}
-$nativeMissing=if($ManagedOnly){'Managed-only run; the native host was not tested.'}elseif(!$Executable -or !(Test-Path -LiteralPath $Executable -PathType Leaf)){'Supply the fully linked portable executable.'}else{''}
+$nativeMissing=if($ManagedOnly){'Managed-only run; the native host was not tested.'}else{''}
 $desktopMissing=if($nativeMissing){$nativeMissing}elseif($NonInteractive){'Requires a Windows desktop session.'}else{''}
 if(!$nativeMissing){$script:app=(Resolve-Path -LiteralPath $Executable).Path}
-$companionMissing=if($nativeMissing){$nativeMissing}elseif(!(Test-Path -LiteralPath (Join-Path (Split-Path $script:app -Parent) 'FleetHacker.Steganography.exe'))){'Requires the matching optional companion beside the executable.'}else{''}
+$companionMissing=$nativeMissing
+if(!$nativeMissing){
+    $applicationDirectory=Split-Path $script:app -Parent
+    $companionFiles=@('MediaComplianceReviewer.Steganography.exe','FleetHacker.Steganography.exe')
+    if(!($companionFiles | Where-Object {Test-Path -LiteralPath (Join-Path $applicationDirectory $_) -PathType Leaf})){
+        $companionMissing='Requires the matching optional companion beside the executable.'
+    }
+}
 try{
-    Suite 'Managed' {& "$PSScriptRoot/Managed.ps1" -Assembly $Assembly} $managedMissing
+    Suite 'Managed' {& "$PSScriptRoot/Managed.ps1" -Assembly $Assembly}
     Suite 'IdentityIntegrity' {& "$PSScriptRoot/IdentityIntegrity.ps1" -Executable $script:app} $nativeMissing
     Suite 'Reliability' {& "$PSScriptRoot/Reliability.ps1" -Executable $script:app} $nativeMissing
     Suite 'Security' {& "$PSScriptRoot/Security.ps1" -Executable $script:app} $desktopMissing
@@ -37,7 +46,7 @@ try{
     Suite 'StegoScan' {& "$PSScriptRoot/StegoScan.ps1" -Executable $script:app} $desktopMissing
     $payloadMissing=if($companionMissing){$companionMissing}elseif(!$SteganographyFixture){'Supply generated payload fixtures with SteganographyFixture.'}elseif(!(Test-Path -LiteralPath $SteganographyFixture)){'The steganography fixture path does not exist.'}else{''}
     Suite 'Steganography' {& "$PSScriptRoot/Steganography.ps1" -Executable $script:app -Fixture $SteganographyFixture} $payloadMissing
-    $videoMissing=if($desktopMissing){$desktopMissing}elseif($managedMissing){$managedMissing}elseif(!$VideoFixture -or !(Test-Path -LiteralPath $VideoFixture)){'Supply a generated 320x180 video of at least five seconds with VideoFixture.'}else{''}
+    $videoMissing=if($desktopMissing){$desktopMissing}elseif(!$VideoFixture -or !(Test-Path -LiteralPath $VideoFixture)){'Supply a generated 320x180 video of at least five seconds with VideoFixture.'}else{''}
     Suite 'VideoPlayback' {& "$PSScriptRoot/VideoPlayback.ps1" -Assembly ((Resolve-Path -LiteralPath $Assembly).Path) -Fixture ((Resolve-Path -LiteralPath $VideoFixture).Path) -Snapshot (Join-Path $report.FullName 'video-playback.png')} $videoMissing
     if(!$PlaybackFixtures){Suite 'Smoke optional playback formats' {} 'PlaybackFixtures was not supplied.'}
     if(!$PreviewFixtures){Suite 'Smoke optional preview formats' {} 'PreviewFixtures was not supplied.'}

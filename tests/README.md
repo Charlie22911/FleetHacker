@@ -9,7 +9,7 @@ Build the optimized managed intermediate with the Windows .NET Framework compile
 
 The managed build uses C# 5 and emits matching full PDB symbols while keeping release optimization enabled. Managed checks exercise full-file SHA-256, bounded result rejection, conservative evidence classification, and source-line diagnostics. Windows CI runs this path. This job does not link or validate the native host, codecs, optional analysis companion, GPU inference, or interactive WPF behavior.
 
-After building the complete portable executable, run the release checks on a Windows desktop:
+After building the complete portable executable, run the release checks on a Windows desktop. The runner requires the managed intermediate for both modes:
 
 ```powershell
 .\tests\Run.ps1 -Executable '.\dist\Media Compliance Reviewer.exe' `
@@ -20,7 +20,7 @@ After building the complete portable executable, run the release checks on a Win
 
 The entry point includes identity-integrity, Smoke, Workflow, Companion, StegoScan, generated-payload Steganography, VideoPlayback, gallery, repeated TIFF previews, review UI, confidence policy, identity/migration/reconnect integrity, and failure-recovery checks. Supply the fixtures and optional model needed for the features being checked. VideoPlayback expects a generated 320 × 180 video lasting at least five seconds. Use `-PreviewFixtures`, `-HtmlFixture`, and `-DraftModel` for the corresponding optional Smoke checks. Use `-NonInteractive` to skip checks that require a Windows desktop.
 
-Each unavailable prerequisite is reported as `SKIP`, with its reason. Skipped checks are not counted as passes. A failing suite stops the run and remains recorded in `.build/regression-*/results.json`. Native linking and the complete interactive suite remain release checks; the managed CI job does not replace them.
+The runner fails if a required build is missing. Checks that require optional fixtures or a desktop session report `SKIP` with the reason. A failing suite stops the run and records the failure in `.build/regression-*/results.json`. Use the complete interactive suite to verify the linked executable before release.
 
 `Security.ps1` checks generated databases through direct and directory-junction paths. It verifies encrypted database/WAL contents, missing and incorrect passwords, independent Supervisor access, encrypted backups and copies, preserved imported row references, encrypted legacy-import staging, tamper rejection, welcome/setup validation and Evidence locking. All passwords and media in these checks are generated fixtures.
 
@@ -28,7 +28,7 @@ Each unavailable prerequisite is reported as `SKIP`, with its reason. Skipped ch
 
 ## Diagnostic symbols
 
-Published beta symbols are in `Diagnostics/` inside **FleetHacker-Source-Beta.zip**. They are not included in the runnable Windows package.
+Published beta symbols are in `Diagnostics/` inside the published [developer ZIP](https://github.com/Charlie22911/FleetHacker/releases/tag/v0.3.34-beta.1). They are not included in the runnable Windows package.
 
 A complete build creates `.build/diagnostic-symbols.zip` separately from the portable executable. It contains the matching PDB and SHA-256 identities for the executable, embedded managed assembly, and symbols. Keep that archive with the exact executable it describes. To diagnose that build, extract its PDB beside the executable, preserving the name `<executable filename>.pdb`, then run:
 

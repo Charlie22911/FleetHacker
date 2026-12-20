@@ -92,7 +92,7 @@ html = replaceOnce(html, '<div id="inspect-zoom-controls" class="inspect-control
   '<option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>' +
   '<option value="2">2×</option></select></label><div id="inspect-zoom-controls" class="inspect-controls">');
 const aboutHeading = '<h2>About Media Compliance Reviewer</h2>';
-html = replaceOnce(html, aboutHeading, aboutHeading + '<p>Browser workspace for FleetHacker ' + desktop.version + '</p>');
+html = replaceOnce(html, aboutHeading, aboutHeading + '<p>Media Compliance Reviewer for browsers · Windows source version ' + desktop.version + '</p>');
 const workspaceDialog = '<dialog id="workspace-dialog" class="workspace-choice">';
 html = replaceOnce(html, workspaceDialog, read(path.join(project, 'desktop-shell.html')) + '\n' + workspaceDialog);
 const chooser = '<button id="startup-new" disabled>Create database</button>';
