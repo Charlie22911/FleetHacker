@@ -4,15 +4,21 @@ downloads="$root/.build/downloads"
 mkdir -p "$downloads"
 
 pin() {
-    local algorithm=$1 digest=$2 url=$3 local_archive=$4 actual input=$4
+    local algorithm=$1 digest=$2 url=$3 local_archive=$4
+    local actual input=$local_archive
     if [[ ! -f "$local_archive" ]]; then
         input="$local_archive.partial"
         curl --fail --silent --show-error --location --retry 3 --output "$input" "$url"
     fi
     actual=$(openssl dgst "-$algorithm" -r "$input" | cut -d' ' -f1)
-    if [[ "$actual" != "$digest" ]]; then printf 'Dependency integrity check failed: %s\n' "$input" >&2; return 1; fi
+    if [[ "$actual" != "$digest" ]]; then
+        printf 'Dependency integrity check failed: %s\n' "$input" >&2
+        return 1
+    fi
     # Keep downloads provisional until verified so a retry can replace an incomplete archive.
-    if [[ "$input" != "$local_archive" ]]; then mv -- "$input" "$local_archive"; fi
+    if [[ "$input" != "$local_archive" ]]; then
+        mv -- "$input" "$local_archive"
+    fi
 }
 
 toolchain_name=llvm-mingw-20261006-ucrt-ubuntu-22.04-x86_64

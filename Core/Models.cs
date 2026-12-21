@@ -1,118 +1,288 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-namespace MediaReviewer {
-    public sealed class FileRecord {
-        public string RootId,ScanId,RelativePath,Name,Extension,Hash,FileIdentity,Algorithm="sha256",Sampling="";
-        public long Size,ModifiedTicks,JobId,BytesRead;
-        public int UserOrdinal,AlgorithmVersion=1;
+
+namespace MediaReviewer
+{
+    public sealed class FileRecord
+    {
+        public string RootId, ScanId, RelativePath, Name, Extension, Hash, FileIdentity, Algorithm = "sha256", Sampling = "";
+        public long Size, ModifiedTicks, JobId, BytesRead;
+        public int UserOrdinal, AlgorithmVersion = 1;
         public bool ReviewConflict;
         internal bool CollectProperties;
         internal SavedFileProperties Properties;
-        internal long PreparedCost {get{return RelativePath.Length*2L+512+(Properties==null ? 0 : Properties.Cost);}}
+        internal long PreparedCost
+        {
+            get
+            {
+                return RelativePath.Length * 2L + 512 + (Properties == null ? 0 : Properties.Cost);
+            }
+        }
+
         internal string VerifiedCopySampleHash;
     }
-    public sealed class PageRequest {
+
+    public sealed class PageRequest
+    {
         public bool GemmaAvailable;
         internal bool UseGemma;
-        internal string AiScoreModel=DraftReview.Model;
-        public long Generation; public string Bucket="TO_REVIEW",Search="",Folder="",Type="",Filter="",RootId="",Sort="found";
+        internal string AiScoreModel = DraftReview.Model;
+        public long Generation;
+        public string Bucket = "TO_REVIEW", Search = "", Folder = "", Type = "", Filter = "", RootId = "", Sort = "found";
         public bool? SortDescending;
-        public int Page=1,PageSize=60;
-        internal Dictionary<long,PreviewVersion> CachedPreviews;
-        internal PageRequest Copy() {
-            var copy=(PageRequest)MemberwiseClone();
-            if(CachedPreviews!=null)copy.CachedPreviews=new Dictionary<long,PreviewVersion>(CachedPreviews);
+        public int Page = 1, PageSize = 60;
+        internal Dictionary<long, PreviewVersion> CachedPreviews;
+        internal PageRequest Copy()
+        {
+            var copy = (PageRequest)MemberwiseClone();
+            if (CachedPreviews != null)
+                copy.CachedPreviews = new Dictionary<long, PreviewVersion>(CachedPreviews);
             return copy;
         }
     }
-    internal struct PreviewVersion {
-        readonly long content,revision;
-        internal PreviewVersion(MediaRow row){content=row.ContentId;revision=row.PreviewRevision;}
-        internal bool Matches(MediaRow row){return content==row.ContentId && revision==row.PreviewRevision;}
+
+    internal struct PreviewVersion
+    {
+        readonly long content, revision;
+        internal PreviewVersion(MediaRow row)
+        {
+            content = row.ContentId;
+            revision = row.PreviewRevision;
+        }
+
+        internal bool Matches(MediaRow row)
+        {
+            return content == row.ContentId && revision == row.PreviewRevision;
+        }
     }
-    public sealed class ReviewRequest {
-        public Dictionary<long,long> ExpectedRevisions;
-        public string OperationId,Status,Reviewer="",Notes=""; public long[] GroupIds;
-        internal ReviewRequest Copy() { var c=(ReviewRequest)MemberwiseClone(); c.GroupIds=GroupIds==null ? null : (long[])GroupIds.Clone();c.ExpectedRevisions=ExpectedRevisions==null ? null : new Dictionary<long,long>(ExpectedRevisions);return c; }
+
+    public sealed class ReviewRequest
+    {
+        public Dictionary<long, long> ExpectedRevisions;
+        public string OperationId, Status, Reviewer = "", Notes = "";
+        public long[] GroupIds;
+        internal ReviewRequest Copy()
+        {
+            var c = (ReviewRequest)MemberwiseClone();
+            c.GroupIds = GroupIds == null ? null : (long[])GroupIds.Clone();
+            c.ExpectedRevisions = ExpectedRevisions == null ? null : new Dictionary<long, long>(ExpectedRevisions);
+            return c;
+        }
     }
-    internal sealed class ReviewUndoItem {
-        internal long GroupId,PriorRevision,ExpectedRevision;
-        internal string Status,Reviewer,Notes,ReviewOperationId="";
-        internal long Cost {get{return 256+2L*(Reviewer.Length+Notes.Length+(ReviewOperationId??"").Length);}}
-        internal ReviewUndoItem Copy(){return (ReviewUndoItem)MemberwiseClone();}
+
+    internal sealed class ReviewUndoItem
+    {
+        internal long GroupId, PriorRevision, ExpectedRevision;
+        internal string Status, Reviewer, Notes, ReviewOperationId = "";
+        internal long Cost
+        {
+            get
+            {
+                return 256 + 2L * (Reviewer.Length + Notes.Length + (ReviewOperationId ?? "").Length);
+            }
+        }
+
+        internal ReviewUndoItem Copy()
+        {
+            return (ReviewUndoItem)MemberwiseClone();
+        }
     }
-    public sealed class MediaRow {
+
+    public sealed class MediaRow
+    {
         public double? AiScore;
         public bool AiGemma;
-        public long GroupId,ContentId,Sequence,Size,LocationCount,ModifiedTicks;
-        public long ReviewRevision,PreviewRevision;
+        public long GroupId, ContentId, Sequence, Size, LocationCount, ModifiedTicks;
+        public long ReviewRevision, PreviewRevision;
         public string PreviewRetryState;
-        public string RootId,RootPath,RelativePath,Name,Extension,Hash,Status,Reviewer,Notes,PreviewState,PreviewError,FileIdentity,Algorithm;
-        public byte[] PreviewBytes; public int PreviewWidth,PreviewHeight;
-        public bool SourceIsHistorical,OriginalRetained,HistoricalEvidence;
-        public string SourcePath { get { return Archives.IsPath(RelativePath) ? System.IO.Path.Combine(RootPath,Archives.Split(RelativePath)[0])+Archives.Separator+Archives.Split(RelativePath)[1] : System.IO.Path.Combine(RootPath,RelativePath); } }
+        public string RootId, RootPath, RelativePath, Name, Extension, Hash, Status, Reviewer, Notes, PreviewState, PreviewError, FileIdentity, Algorithm;
+        public byte[] PreviewBytes;
+        public int PreviewWidth, PreviewHeight;
+        public bool SourceIsHistorical, OriginalRetained, HistoricalEvidence;
+        public string SourcePath
+        {
+            get
+            {
+                return Archives.IsPath(RelativePath) ? System.IO.Path.Combine(RootPath, Archives.Split(RelativePath)[0]) + Archives.Separator + Archives.Split(RelativePath)[1] : System.IO.Path.Combine(RootPath, RelativePath);
+            }
+        }
     }
-    public sealed class PageData {
-        public List<MediaRow> Rows=new List<MediaRow>(); public long Total,Revision;
-        public long AiTotal,StegoTotal;
-        public int AiThreshold=DraftReview.DefaultMarqoThreshold;
-        public int MarqoThreshold=DraftReview.DefaultMarqoThreshold,GemmaThreshold=DraftReview.DefaultGemmaThreshold,GemmaCustomThreshold=DraftReview.DefaultGemmaThreshold;
-        public int GemmaSide=256;
+
+    public sealed class PageData
+    {
+        public List<MediaRow> Rows = new List<MediaRow>();
+        public long Total, Revision;
+        public long AiTotal, StegoTotal;
+        public int AiThreshold = DraftReview.DefaultMarqoThreshold;
+        public int MarqoThreshold = DraftReview.DefaultMarqoThreshold, GemmaThreshold = DraftReview.DefaultGemmaThreshold, GemmaCustomThreshold = DraftReview.DefaultGemmaThreshold;
+        public int GemmaSide = 256;
         public bool GemmaCpuOnly;
-        public string GemmaCriteria="",GemmaCustomCriteria="";
+        public string GemmaCriteria = "", GemmaCustomCriteria = "";
         public bool UseGemma;
-        public long[] Totals=new long[4]; public int Page,PageSize;
+        public long[] Totals = new long[4];
+        public int Page, PageSize;
     }
-    public sealed class UiResult {
-        public string RequestId,Kind,Error,OperationId,Value,Warning; public long Generation;
-        public bool Success,Reconciled; public PageData Page; public long[] GroupIds;
+
+    public sealed class UiResult
+    {
+        public string RequestId, Kind, Error, OperationId, Value, Warning;
+        public long Generation;
+        public bool Success, Reconciled;
+        public PageData Page;
+        public long[] GroupIds;
         internal bool ProtectedDetails;
-        internal Dictionary<long,long> ReviewRevisions;
+        internal Dictionary<long, long> ReviewRevisions;
         public IdentityResolutionPreview IdentityPreview;
-        public InspectorData Inspector;public LocationPage Locations;
+        public InspectorData Inspector;
+        public LocationPage Locations;
         public ReviewPreferences Preferences;
         public StegoScanState StegoState;
-        public SourceConnection SourceConnection;public SourceRootPage SourceRoots;
+        public SourceConnection SourceConnection;
+        public SourceRootPage SourceRoots;
         public ReconnectBatch Reconnection;
-        public PreviewRetryBatch PreviewRetry;public List<PreviewRetryBatch> PreviewRetries;
+        public PreviewRetryBatch PreviewRetry;
+        public List<PreviewRetryBatch> PreviewRetries;
         public EvidenceInspection Evidence;
     }
-    public sealed class StatusSnapshot {
-        public string Stage="Opening database",Error="",ScanId="",User="",ResumeId="";
-        public bool RunningScan,CancelRequested,CompletedWithErrors,BusyOperation;
-        public long PreviewFailures,ReadFailures,ListingFailures,SkippedFiles;
-        public long DiscoveredFiles,ProcessedFiles,FailedFiles,BytesRead,PublishedGroups,Revision,WalBytes,PendingWork;
-        public int CompletedUsers,TotalUsers,QueueCount,PreparedQueueCount; public long RetainedBytes;
-        public DateTime LastCommitUtc,LastProgressUtc;
-        internal StatusSnapshot Copy() { return (StatusSnapshot)MemberwiseClone(); }
+
+    public sealed class StatusSnapshot
+    {
+        public string Stage = "Opening database", Error = "", ScanId = "", User = "", ResumeId = "";
+        public bool RunningScan, CancelRequested, CompletedWithErrors, BusyOperation;
+        public long PreviewFailures, ReadFailures, ListingFailures, SkippedFiles;
+        public long DiscoveredFiles, ProcessedFiles, FailedFiles, BytesRead, PublishedGroups, Revision, WalBytes, PendingWork;
+        public int CompletedUsers, TotalUsers, QueueCount, PreparedQueueCount;
+        public long RetainedBytes;
+        public DateTime LastCommitUtc, LastProgressUtc;
+        internal StatusSnapshot Copy()
+        {
+            return (StatusSnapshot)MemberwiseClone();
+        }
     }
-    public sealed class ViewGeneration {
+
+    public sealed class ViewGeneration
+    {
         long current;
-        public long Advance() { return Interlocked.Increment(ref current); }
-        public long Current { get { return Interlocked.Read(ref current); } }
-        public bool Accept(long generation) { return generation==Current; }
+        public long Advance()
+        {
+            return Interlocked.Increment(ref current);
+        }
+
+        public long Current
+        {
+            get
+            {
+                return Interlocked.Read(ref current);
+            }
+        }
+
+        public bool Accept(long generation)
+        {
+            return generation == Current;
+        }
     }
-    internal sealed class BoundedQueue<T> where T:class {
-        sealed class Entry { internal T Value; internal long Bytes; }
-        readonly Queue<Entry> items=new Queue<Entry>(); readonly object gate=new object();
-        readonly int maxItems; readonly long maxBytes; long bytes; bool closed;
-        internal long PeakBytes; internal int PeakItems;
-        internal BoundedQueue(int count,long retainedBytes) { maxItems=count; maxBytes=retainedBytes; }
-        internal int Count { get { lock(gate) return items.Count; } }
-        internal long Bytes { get { lock(gate) return bytes; } }
-        internal bool TryAdd(T item,long cost) {
-            if(cost<0 || cost>maxBytes) throw new InvalidOperationException("Work item exceeds the bounded queue byte limit");
-            lock(gate) { if(closed) throw new OperationCanceledException("Work queue is closed"); if(items.Count>=maxItems || bytes+cost>maxBytes) return false;
-                items.Enqueue(new Entry { Value=item,Bytes=cost }); bytes+=cost; PeakItems=Math.Max(PeakItems,items.Count); PeakBytes=Math.Max(PeakBytes,bytes); Monitor.PulseAll(gate); return true; }
+
+    internal sealed class BoundedQueue<T>
+        where T : class
+    {
+        sealed class Entry
+        {
+            internal T Value;
+            internal long Bytes;
         }
-        internal void Add(T item,long cost,CancellationToken token) {
-            while(true) { token.ThrowIfCancellationRequested(); if(TryAdd(item,cost)) return; lock(gate) { if(closed) throw new OperationCanceledException(); Monitor.Wait(gate,25); } }
+
+        readonly Queue<Entry> items = new Queue<Entry>();
+        readonly object gate = new object ();
+        readonly int maxItems;
+        readonly long maxBytes;
+        long bytes;
+        bool closed;
+        internal long PeakBytes;
+        internal int PeakItems;
+        internal BoundedQueue(int count, long retainedBytes)
+        {
+            maxItems = count;
+            maxBytes = retainedBytes;
         }
-        internal T Take(CancellationToken token,int waitMs) {
-            token.ThrowIfCancellationRequested(); lock(gate) { if(items.Count==0 && !closed && waitMs>0) Monitor.Wait(gate,waitMs); token.ThrowIfCancellationRequested(); if(items.Count==0) return null;
-                Entry item=items.Dequeue(); bytes-=item.Bytes; Monitor.PulseAll(gate); return item.Value; }
+
+        internal int Count
+        {
+            get
+            {
+                lock (gate)
+                    return items.Count;
+            }
         }
-        internal void Close() { lock(gate) { closed=true; Monitor.PulseAll(gate); } }
+
+        internal long Bytes
+        {
+            get
+            {
+                lock (gate)
+                    return bytes;
+            }
+        }
+
+        internal bool TryAdd(T item, long cost)
+        {
+            if (cost < 0 || cost > maxBytes)
+                throw new InvalidOperationException("Work item exceeds the bounded queue byte limit");
+            lock (gate)
+            {
+                if (closed)
+                    throw new OperationCanceledException("Work queue is closed");
+                if (items.Count >= maxItems || bytes + cost > maxBytes)
+                    return false;
+                items.Enqueue(new Entry { Value = item, Bytes = cost });
+                bytes += cost;
+                PeakItems = Math.Max(PeakItems, items.Count);
+                PeakBytes = Math.Max(PeakBytes, bytes);
+                Monitor.PulseAll(gate);
+                return true;
+            }
+        }
+
+        internal void Add(T item, long cost, CancellationToken token)
+        {
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                if (TryAdd(item, cost))
+                    return;
+                lock (gate)
+                {
+                    if (closed)
+                        throw new OperationCanceledException();
+                    Monitor.Wait(gate, 25);
+                }
+            }
+        }
+
+        internal T Take(CancellationToken token, int waitMs)
+        {
+            token.ThrowIfCancellationRequested();
+            lock (gate)
+            {
+                if (items.Count == 0 && !closed && waitMs > 0)
+                    Monitor.Wait(gate, waitMs);
+                token.ThrowIfCancellationRequested();
+                if (items.Count == 0)
+                    return null;
+                Entry item = items.Dequeue();
+                bytes -= item.Bytes;
+                Monitor.PulseAll(gate);
+                return item.Value;
+            }
+        }
+
+        internal void Close()
+        {
+            lock (gate)
+            {
+                closed = true;
+                Monitor.PulseAll(gate);
+            }
+        }
     }
 }

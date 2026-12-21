@@ -28,7 +28,7 @@ The runner fails if a required build is missing. Checks that require optional fi
 
 ## Diagnostic symbols
 
-Published beta symbols are in `Diagnostics/` inside the published [developer ZIP](https://github.com/Charlie22911/FleetHacker/releases/tag/v0.3.34-beta.1). They are not included in the runnable Windows package.
+Published beta symbols are in `Diagnostics/` inside the [developer ZIP](https://github.com/Charlie22911/FleetHacker/releases/download/v0.3.34-beta.2/Media-Compliance-Reviewer-Source-Beta.zip).
 
 A complete build creates `.build/diagnostic-symbols.zip` separately from the portable executable. It contains the matching PDB and SHA-256 identities for the executable, embedded managed assembly, and symbols. Keep that archive with the exact executable it describes. To diagnose that build, extract its PDB beside the executable, preserving the name `<executable filename>.pdb`, then run:
 

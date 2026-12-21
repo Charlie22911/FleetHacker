@@ -1,45 +1,94 @@
 using System;
 using System.IO;
 using System.Threading;
-namespace MediaReviewer {
-    internal static class SqliteBackup {
-        internal static void Create(SqliteConnection source,string output,CancellationToken token,Action<long,long> progress) {
-            string destination=Paths.LocalDatabase(output);
-            if(File.Exists(Paths.Io(destination)))throw new IOException("Backup destination exists; choose a new file");
-            string partial=destination+".partial-"+Guid.NewGuid().ToString("N");
-            try {
-                using(var target=new SqliteConnection(partial,false,source.Password)) {
+
+namespace MediaReviewer
+{
+    internal static class SqliteBackup
+    {
+        internal static void Create(SqliteConnection source, string output, CancellationToken token, Action<long, long> progress)
+        {
+            string destination = Paths.LocalDatabase(output);
+            if (File.Exists(Paths.Io(destination)))
+                throw new IOException("Backup destination exists; choose a new file");
+            string partial = destination + ".partial-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                using (var target = new SqliteConnection(partial, false, source.Password))
+                {
                     target.Script("PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE; PRAGMA cache_size=-2048;");
-                    IntPtr handle=Sql.sqlite3_backup_init(target.Handle,Native.Text("main"),source.Handle,Native.Text("main"));
-                    if(handle==IntPtr.Zero)throw new DatabaseException(1,Native.Utf8(Sql.sqlite3_errmsg(target.Handle)));
-                    try {
-                        int retries=0;
-                        while(true) {
-                            token.ThrowIfCancellationRequested();int rc=Sql.sqlite3_backup_step(handle,64);
-                            if(rc==5 || rc==6) {
-                                if(++retries>3)throw new DatabaseException(rc,"Backup remains blocked after three retries");
-                                if(token.WaitHandle.WaitOne(retries==1 ? 250 : retries==2 ? 1000 : 3000))token.ThrowIfCancellationRequested();
+                    IntPtr handle = Sql.sqlite3_backup_init(target.Handle, Native.Text("main"), source.Handle, Native.Text("main"));
+                    if (handle == IntPtr.Zero)
+                        throw new DatabaseException(1, Native.Utf8(Sql.sqlite3_errmsg(target.Handle)));
+                    try
+                    {
+                        int retries = 0;
+                        while (true)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            int rc = Sql.sqlite3_backup_step(handle, 64);
+                            if (rc == 5 || rc == 6)
+                            {
+                                if (++retries > 3)
+                                    throw new DatabaseException(rc, "Backup remains blocked after three retries");
+                                if (token.WaitHandle.WaitOne(retries == 1 ? 250 : retries == 2 ? 1000 : 3000))
+                                    token.ThrowIfCancellationRequested();
                                 continue;
                             }
-                            target.Check(rc);retries=0;
-                            long total=Sql.sqlite3_backup_pagecount(handle),remaining=Sql.sqlite3_backup_remaining(handle);
-                            if(progress!=null)progress(total-remaining,total);
-                            if(rc==101)break;
+
+                            target.Check(rc);
+                            retries = 0;
+                            long total = Sql.sqlite3_backup_pagecount(handle), remaining = Sql.sqlite3_backup_remaining(handle);
+                            if (progress != null)
+                                progress(total - remaining, total);
+                            if (rc == 101)
+                                break;
                         }
-                    } finally {target.Check(Sql.sqlite3_backup_finish(handle));}
+                    }
+                    finally
+                    {
+                        target.Check(Sql.sqlite3_backup_finish(handle));
+                    }
+
                     token.ThrowIfCancellationRequested();
-                    if((string)target.Scalar("PRAGMA quick_check")!="ok")throw new InvalidDataException("Backup validation failed; the source is unchanged");
+                    if ((string)target.Scalar("PRAGMA quick_check") != "ok")
+                        throw new InvalidDataException("Backup validation failed; the source is unchanged");
                     target.Script("PRAGMA journal_mode=DELETE;");
                 }
-                token.ThrowIfCancellationRequested();File.Move(Paths.Io(partial),Paths.Io(destination));
-            } finally {
+
+                token.ThrowIfCancellationRequested();
+                File.Move(Paths.Io(partial), Paths.Io(destination));
+            }
+            finally
+            {
                 // Only this call's unguessable, closed partial destination is eligible.
-                foreach(string suffix in new[]{"","-journal","-wal","-shm"})try{if(File.Exists(Paths.Io(partial+suffix)))File.Delete(Paths.Io(partial+suffix));}catch(IOException){}catch(UnauthorizedAccessException){}
+                foreach (string suffix in new[]
+                {
+                    "",
+                    "-journal",
+                    "-wal",
+                    "-shm"
+                }
+
+                )
+                    try
+                    {
+                        if (File.Exists(Paths.Io(partial + suffix)))
+                            File.Delete(Paths.Io(partial + suffix));
+                    }
+                    catch (IOException)
+                    {
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                    }
             }
         }
     }
-    public static class Migrations {
-        internal const string Schema11=@"
+
+    public static class Migrations
+    {
+        internal const string Schema11 = @"
 CREATE TABLE review_group_redirects(source_group INTEGER PRIMARY KEY REFERENCES review_groups(id),target_group INTEGER NOT NULL REFERENCES review_groups(id),root_id TEXT NOT NULL REFERENCES roots(id),content_id INTEGER NOT NULL REFERENCES contents(id),UNIQUE(root_id,content_id),CHECK(source_group<>target_group));
 CREATE INDEX review_redirect_target ON review_group_redirects(target_group);
 CREATE INDEX review_content_live ON review_groups(content_id,status,display_sequence) WHERE retired=0;
@@ -57,18 +106,18 @@ CREATE VIEW group_occurrences AS
  UNION ALL SELECT g.id,o.rowid,o.id,o.root_id,g.content_id,o.path,o.path_key,o.name,o.extension,o.user_folder,o.size,o.modified_ticks,o.file_identity,o.last_scan_id,o.superseded
  FROM review_group_redirects redirect JOIN review_groups g ON g.id=redirect.target_group JOIN identity_plan p ON p.group_id=redirect.source_group JOIN identity_runs r ON r.id=p.run_id AND r.state='published' JOIN resolved_locations l ON l.run_id=p.run_id AND l.digest=p.digest JOIN bound_occurrences o ON o.id=l.occurrence_id WHERE g.retired=0;
 ";
-        internal const string Schema10=@"
+        internal const string Schema10 = @"
 CREATE TABLE source_reconnect_batches(id TEXT PRIMARY KEY,path TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,manifest_cursor INTEGER NOT NULL DEFAULT 0,root_ceiling INTEGER NOT NULL,manifest_complete INTEGER NOT NULL DEFAULT 0);
 CREATE UNIQUE INDEX source_reconnect_one_active ON source_reconnect_batches((1)) WHERE state IN('running','interrupted','discarding');
 CREATE TABLE source_reconnect_items(batch_id TEXT NOT NULL REFERENCES source_reconnect_batches(id) ON DELETE CASCADE,root_id TEXT NOT NULL REFERENCES roots(id),root_order INTEGER NOT NULL,state TEXT NOT NULL DEFAULT 'pending',connection_id TEXT,full_count INTEGER NOT NULL DEFAULT 0,candidate_count INTEGER NOT NULL DEFAULT 0,missing_count INTEGER NOT NULL DEFAULT 0,failed_count INTEGER NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT '',PRIMARY KEY(batch_id,root_id));
 CREATE INDEX source_reconnect_pending ON source_reconnect_items(batch_id,state,root_order);
 ";
-        internal const string Schema9=@"
+        internal const string Schema9 = @"
 CREATE TABLE archive_manifests(scan_id TEXT NOT NULL REFERENCES scans(id),path_key TEXT NOT NULL,archive_path TEXT NOT NULL,archive_size INTEGER NOT NULL,archive_ticks INTEGER NOT NULL,archive_identity TEXT NOT NULL,PRIMARY KEY(scan_id,path_key));
 CREATE TABLE archive_locations(occurrence_id TEXT PRIMARY KEY REFERENCES occurrences(id),archive_path TEXT NOT NULL,member_path TEXT NOT NULL,member_offset INTEGER NOT NULL,compressed_size INTEGER NOT NULL,crc32 INTEGER NOT NULL,method INTEGER NOT NULL);
 CREATE INDEX archive_location_path ON archive_locations(archive_path,member_path);
 ";
-        internal const string Schema8=@"
+        internal const string Schema8 = @"
 CREATE TABLE source_connections(id TEXT PRIMARY KEY,root_id TEXT NOT NULL REFERENCES roots(id),path TEXT NOT NULL,path_key TEXT NOT NULL,base_head TEXT NOT NULL,identity_revision INTEGER NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,applied_at TEXT,cursor INTEGER NOT NULL DEFAULT 0,ceiling INTEGER NOT NULL,total INTEGER NOT NULL,full_count INTEGER NOT NULL DEFAULT 0,candidate_count INTEGER NOT NULL DEFAULT 0,missing_count INTEGER NOT NULL DEFAULT 0,failed_count INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE source_identity_versions(root_id TEXT PRIMARY KEY REFERENCES roots(id),revision INTEGER NOT NULL);
 CREATE TRIGGER source_identity_group_added AFTER INSERT ON review_groups WHEN NEW.retired=0 BEGIN INSERT INTO source_identity_versions VALUES(NEW.root_id,1) ON CONFLICT(root_id) DO UPDATE SET revision=revision+1; END;
@@ -91,7 +140,7 @@ CREATE VIEW group_occurrences AS
  SELECT g.id AS group_id,o.rowid AS occurrence_order,o.id,o.root_id,g.content_id,o.path,o.path_key,o.name,o.extension,o.user_folder,o.size,o.modified_ticks,o.file_identity,o.last_scan_id,o.superseded FROM review_groups g JOIN bound_occurrences o ON o.root_id=g.root_id AND o.content_id=g.content_id WHERE g.retired=0 AND NOT EXISTS(SELECT 1 FROM resolved_locations l JOIN identity_runs r ON r.id=l.run_id WHERE l.occurrence_id=o.id AND r.state='published')
  UNION ALL SELECT g.id,o.rowid,o.id,o.root_id,g.content_id,o.path,o.path_key,o.name,o.extension,o.user_folder,o.size,o.modified_ticks,o.file_identity,o.last_scan_id,o.superseded FROM identity_plan p JOIN identity_runs r ON r.id=p.run_id AND r.state='published' JOIN resolved_locations l ON l.run_id=p.run_id AND l.digest=p.digest JOIN review_groups g ON g.id=p.group_id AND g.retired=0 JOIN bound_occurrences o ON o.id=l.occurrence_id;
 ";
-        internal const string Schema7=@"
+        internal const string Schema7 = @"
 ALTER TABLE previews ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
 CREATE TRIGGER preview_image_revision AFTER UPDATE OF bytes ON previews WHEN OLD.bytes IS NOT NEW.bytes BEGIN UPDATE previews SET revision=OLD.revision+1 WHERE content_id=NEW.content_id; END;
 CREATE TABLE preview_retry_batches(id TEXT PRIMARY KEY,created_at TEXT NOT NULL,state TEXT NOT NULL);
@@ -99,7 +148,7 @@ CREATE TABLE preview_retry_items(id INTEGER PRIMARY KEY AUTOINCREMENT,batch_id T
 CREATE INDEX preview_retry_pending ON preview_retry_items(batch_id,state,id);
 CREATE INDEX preview_retry_group ON preview_retry_items(group_id,content_id,id DESC);
 ";
-        internal const string Schema6=@"
+        internal const string Schema6 = @"
 CREATE TABLE vault_key_wrap(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,generation TEXT NOT NULL,iv BLOB NOT NULL,ciphertext BLOB NOT NULL);
 CREATE TABLE legacy_original_links(group_id INTEGER PRIMARY KEY REFERENCES review_groups(id),decision_key TEXT NOT NULL,hash TEXT NOT NULL,size INTEGER NOT NULL);
 ALTER TABLE original_targets RENAME TO original_targets_v5;
@@ -107,7 +156,7 @@ CREATE TABLE original_targets(request_id TEXT NOT NULL REFERENCES original_reque
 INSERT INTO original_targets SELECT request_id,group_id,capture_id,content_id,previous_status,reviewed_at,review_revision,NULL,NULL,NULL FROM original_targets_v5;
 DROP TABLE original_targets_v5;
 ";
-        internal const string Schema5=@"
+        internal const string Schema5 = @"
 ALTER TABLE review_groups ADD COLUMN review_revision INTEGER NOT NULL DEFAULT 0;
 CREATE TRIGGER review_revision_changed AFTER UPDATE OF status,reviewer,notes,retired,content_id ON review_groups BEGIN UPDATE review_groups SET review_revision=OLD.review_revision+1 WHERE id=NEW.id; END;
 CREATE TABLE original_requests(id TEXT PRIMARY KEY,payload_hash TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL);
@@ -121,10 +170,10 @@ CREATE TRIGGER original_chunk_insert BEFORE INSERT ON original_chunks WHEN (SELE
 CREATE TRIGGER original_chunk_update BEFORE UPDATE ON original_chunks WHEN (SELECT state FROM original_captures WHERE id=OLD.capture_id)<>'staging' BEGIN SELECT RAISE(ABORT,'Published original chunks are immutable'); END;
 CREATE TRIGGER original_chunk_delete BEFORE DELETE ON original_chunks WHEN (SELECT state FROM original_captures WHERE id=OLD.capture_id) IN('verified','complete') BEGIN SELECT RAISE(ABORT,'Published original chunks are immutable'); END;
 ";
-        internal const string Schema2=@"CREATE TABLE long_operations(id TEXT PRIMARY KEY,kind TEXT NOT NULL,state TEXT NOT NULL,stage TEXT NOT NULL,completed INTEGER NOT NULL DEFAULT 0,total INTEGER,unit TEXT NOT NULL DEFAULT '',error TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL);";
-        internal const string Schema3=@"CREATE TABLE imported_fields(owner_table TEXT NOT NULL,owner_rowid INTEGER NOT NULL,column_name TEXT NOT NULL,format TEXT NOT NULL,length INTEGER NOT NULL,sha256 TEXT NOT NULL,PRIMARY KEY(owner_table,owner_rowid,column_name));
+        internal const string Schema2 = @"CREATE TABLE long_operations(id TEXT PRIMARY KEY,kind TEXT NOT NULL,state TEXT NOT NULL,stage TEXT NOT NULL,completed INTEGER NOT NULL DEFAULT 0,total INTEGER,unit TEXT NOT NULL DEFAULT '',error TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL);";
+        internal const string Schema3 = @"CREATE TABLE imported_fields(owner_table TEXT NOT NULL,owner_rowid INTEGER NOT NULL,column_name TEXT NOT NULL,format TEXT NOT NULL,length INTEGER NOT NULL,sha256 TEXT NOT NULL,PRIMARY KEY(owner_table,owner_rowid,column_name));
 CREATE TABLE imported_field_chunks(owner_table TEXT NOT NULL,owner_rowid INTEGER NOT NULL,column_name TEXT NOT NULL,chunk_index INTEGER NOT NULL,bytes BLOB NOT NULL,PRIMARY KEY(owner_table,owner_rowid,column_name,chunk_index),FOREIGN KEY(owner_table,owner_rowid,column_name) REFERENCES imported_fields(owner_table,owner_rowid,column_name) ON DELETE CASCADE);";
-        internal const string Schema4=@"
+        internal const string Schema4 = @"
 CREATE TEMP TABLE mcr_group_sequence(value INTEGER);
 INSERT INTO mcr_group_sequence SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='review_groups'),0);
 CREATE TABLE review_groups_v4(id INTEGER PRIMARY KEY AUTOINCREMENT,root_id TEXT NOT NULL REFERENCES roots(id),content_id INTEGER NOT NULL REFERENCES contents(id),display_sequence INTEGER UNIQUE,status TEXT NOT NULL CHECK(status IN('TO_REVIEW','COMPLIANT','NON_COMPLIANT','EVIDENCE')),reviewer TEXT NOT NULL DEFAULT '',notes TEXT NOT NULL DEFAULT '',reviewed_at TEXT,legacy_key TEXT NOT NULL UNIQUE,legacy_json TEXT,retired INTEGER NOT NULL DEFAULT 0 CHECK(retired IN(0,1)));
@@ -157,48 +206,119 @@ CREATE VIEW group_occurrences AS
  SELECT g.id,o.rowid,o.id,o.root_id,g.content_id,o.path,o.path_key,o.name,o.extension,o.user_folder,o.size,o.modified_ticks,o.file_identity,o.last_scan_id,o.superseded
  FROM identity_plan p JOIN identity_runs r ON r.id=p.run_id AND r.state='published' JOIN resolved_locations l ON l.run_id=p.run_id AND l.digest=p.digest JOIN review_groups g ON g.id=p.group_id AND g.retired=0 JOIN occurrences o ON o.id=l.occurrence_id;
 ";
-        internal const string Schema12=@"CREATE TABLE ai_draft_scores(content_id INTEGER PRIMARY KEY REFERENCES contents(id) ON DELETE CASCADE,preview_revision INTEGER NOT NULL,model TEXT NOT NULL,score REAL NOT NULL CHECK(score BETWEEN 0 AND 1));
+        internal const string Schema12 = @"CREATE TABLE ai_draft_scores(content_id INTEGER PRIMARY KEY REFERENCES contents(id) ON DELETE CASCADE,preview_revision INTEGER NOT NULL,model TEXT NOT NULL,score REAL NOT NULL CHECK(score BETWEEN 0 AND 1));
 CREATE INDEX ai_draft_rank ON ai_draft_scores(model,score DESC,content_id);";
-        internal const string Schema13=@"ALTER TABLE ai_draft_scores RENAME TO ai_draft_scores_v12;
+        internal const string Schema13 = @"ALTER TABLE ai_draft_scores RENAME TO ai_draft_scores_v12;
 DROP INDEX ai_draft_rank;
 CREATE TABLE ai_draft_scores(content_id INTEGER NOT NULL REFERENCES contents(id) ON DELETE CASCADE,preview_revision INTEGER NOT NULL,model TEXT NOT NULL,score REAL NOT NULL CHECK(score BETWEEN 0 AND 1),PRIMARY KEY(content_id,model));
 INSERT INTO ai_draft_scores SELECT content_id,preview_revision,model,score FROM ai_draft_scores_v12;
 DROP TABLE ai_draft_scores_v12;
 CREATE INDEX ai_draft_rank ON ai_draft_scores(model,score DESC,content_id);";
-        internal const string Schema14=@"CREATE TABLE stego_runs(id TEXT PRIMARY KEY,group_id INTEGER NOT NULL REFERENCES review_groups(id),content_id INTEGER NOT NULL REFERENCES contents(id),original_sha256 TEXT NOT NULL,package_sha256 TEXT NOT NULL,created_at TEXT NOT NULL,status TEXT NOT NULL,suspicion_index INTEGER,result_json TEXT NOT NULL);
+        internal const string Schema14 = @"CREATE TABLE stego_runs(id TEXT PRIMARY KEY,group_id INTEGER NOT NULL REFERENCES review_groups(id),content_id INTEGER NOT NULL REFERENCES contents(id),original_sha256 TEXT NOT NULL,package_sha256 TEXT NOT NULL,created_at TEXT NOT NULL,status TEXT NOT NULL,suspicion_index INTEGER,result_json TEXT NOT NULL);
 CREATE INDEX stego_group_history ON stego_runs(group_id,created_at DESC,id);
 ";
-        internal const string Schema16=@"ALTER TABLE stego_flags ADD COLUMN qualifies INTEGER NOT NULL DEFAULT 0 CHECK(qualifies IN(0,1));
+        internal const string Schema16 = @"ALTER TABLE stego_flags ADD COLUMN qualifies INTEGER NOT NULL DEFAULT 0 CHECK(qualifies IN(0,1));
 UPDATE source_connection_files SET state='candidate_unverified',error='Legacy candidate location needs review; sampled equality is not full-file proof.' WHERE state='candidate' AND connection_id IN(SELECT connection_id FROM root_source_heads);
 DELETE FROM source_observations WHERE occurrence_id IN(SELECT o.id FROM occurrences o JOIN contents c ON c.id=o.content_id JOIN root_source_heads h ON h.root_id=o.root_id WHERE c.algorithm='sampled-sha256-v1');
 UPDATE source_reconnect_items SET state='review',error='Review this legacy reconnect in Sources / reconnect; candidate or incomplete results were previously accepted.' WHERE state='connected' AND (candidate_count>0 OR missing_count>0 OR failed_count>0);
 UPDATE source_reconnect_batches SET state='complete_errors' WHERE state='complete' AND id IN(SELECT batch_id FROM source_reconnect_items WHERE state='review');
 INSERT OR REPLACE INTO settings(key,value) VALUES('identity.full_scan_policy','1');";
-        internal const string Schema15=@"CREATE TABLE stego_flags(group_id INTEGER PRIMARY KEY REFERENCES review_groups(id),content_id INTEGER NOT NULL REFERENCES contents(id),run_id TEXT NOT NULL REFERENCES stego_runs(id) ON DELETE CASCADE,indicator_key TEXT NOT NULL,review_operation TEXT NOT NULL DEFAULT '');";
-        internal static void Apply(SqliteConnection writer,int targetVersion,CancellationToken token,Action<OperationProgress> progress) {
-            int version=Convert.ToInt32(writer.Scalar("PRAGMA user_version"));
-            if(version==targetVersion)return;
-            if(version<1 || version>=Catalog.SchemaVersion || targetVersion!=Catalog.SchemaVersion)throw new InvalidDataException("Unsupported native schema version "+version+"; no migration or overwrite was attempted.");
-            foreach(string name in new[]{"app_info","roots","scans","jobs","contents","review_groups","occurrences","operations"})
-                if(writer.Scalar("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",name)==null)throw new InvalidDataException("Native schema is missing "+name+"; no upgrade was attempted");
-            string backup=writer.FilePath+".pre-upgrade-v"+version+"-"+Guid.NewGuid().ToString("N")+".sqlite";
-            SqliteBackup.Create(writer,backup,token,(done,total)=>{if(progress!=null)progress(new OperationProgress {Kind="Upgrade",State="running",Stage="Backing up before database upgrade",Completed=done,Total=total,Unit="pages",LastProgressUtc=DateTime.UtcNow});});
-            while(version<targetVersion){token.ThrowIfCancellationRequested();bool rebuilding=version==3;
+        internal const string Schema15 = @"CREATE TABLE stego_flags(group_id INTEGER PRIMARY KEY REFERENCES review_groups(id),content_id INTEGER NOT NULL REFERENCES contents(id),run_id TEXT NOT NULL REFERENCES stego_runs(id) ON DELETE CASCADE,indicator_key TEXT NOT NULL,review_operation TEXT NOT NULL DEFAULT '');";
+        internal static void Apply(SqliteConnection writer, int targetVersion, CancellationToken token, Action<OperationProgress> progress)
+        {
+            int version = Convert.ToInt32(writer.Scalar("PRAGMA user_version"));
+            if (version == targetVersion)
+                return;
+            if (version < 1 || version >= Catalog.SchemaVersion || targetVersion != Catalog.SchemaVersion)
+                throw new InvalidDataException("Unsupported native schema version " + version + "; no migration or overwrite was attempted.");
+            foreach (string name in new[]
+            {
+                "app_info",
+                "roots",
+                "scans",
+                "jobs",
+                "contents",
+                "review_groups",
+                "occurrences",
+                "operations"
+            }
+
+            )
+                if (writer.Scalar("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", name) == null)
+                    throw new InvalidDataException("Native schema is missing " + name + "; no upgrade was attempted");
+            string backup = writer.FilePath + ".pre-upgrade-v" + version + "-" + Guid.NewGuid().ToString("N") + ".sqlite";
+            SqliteBackup.Create(writer, backup, token, (done, total) =>
+            {
+                if (progress != null)
+                    progress(new OperationProgress { Kind = "Upgrade", State = "running", Stage = "Backing up before database upgrade", Completed = done, Total = total, Unit = "pages", LastProgressUtc = DateTime.UtcNow });
+            });
+            while (version < targetVersion)
+            {
+                token.ThrowIfCancellationRequested();
+                bool rebuilding = version == 3;
                 // SQLite's supported table-rebuild sequence needs enforcement disabled outside the transaction.
                 // No other connection/worker is started during migrations; validate every FK before committing.
-                long steps=0;DateTime reported=DateTime.MinValue;Exception progressError=null;
-                Sql.ProgressCallback check=state=>{steps+=2000;var now=DateTime.UtcNow;if(progress!=null && (now-reported).TotalMilliseconds>=200){reported=now;try{progress(new OperationProgress {Kind="Upgrade",State="running",Stage="Upgrading database schema "+version+" to "+(version+1),Completed=steps,Unit="SQLite steps",LastProgressUtc=now});}catch(Exception error){progressError=error;return 1;}}return token.IsCancellationRequested ? 1 : 0;};
-                try {if(rebuilding)writer.Execute("PRAGMA foreign_keys=OFF");
-                    if(progress!=null)progress(new OperationProgress {Kind="Upgrade",State="running",Stage="Upgrading database schema "+version+" to "+(version+1),Unit="SQLite steps",LastProgressUtc=DateTime.UtcNow});
-                    Sql.sqlite3_progress_handler(writer.Handle,2000,check,IntPtr.Zero);
-                    writer.Execute("BEGIN IMMEDIATE");writer.Script(version==1 ? Schema2 : version==2 ? Schema3 : version==3 ? Schema4 : version==4 ? Schema5 : version==5 ? Schema6 : version==6 ? Schema7 : version==7 ? Schema8 : version==8 ? Schema9 : version==9 ? Schema10 : version==10 ? Schema11 : version==11 ? Schema12 : version==12 ? Schema13 : version==13 ? Schema14 : version==14 ? Schema15 : version==15 ? Schema16 : (FilePropertiesData.Schema+HistoricalEvidence.Schema));token.ThrowIfCancellationRequested();
-                    if(rebuilding && writer.Query("PRAGMA foreign_key_check",new object[0],1).Count!=0)throw new InvalidDataException("Upgrade foreign-key validation failed; the original schema is retained.");
-                    token.ThrowIfCancellationRequested();Sql.sqlite3_progress_handler(writer.Handle,0,null,IntPtr.Zero);
-                    writer.Execute("PRAGMA user_version="+(version+1));writer.Execute("COMMIT");version++;}
-                catch{Sql.sqlite3_progress_handler(writer.Handle,0,null,IntPtr.Zero);Catalog.Rollback(writer);if(progressError!=null)throw progressError;token.ThrowIfCancellationRequested();throw;}
-                finally{Sql.sqlite3_progress_handler(writer.Handle,0,null,IntPtr.Zero);GC.KeepAlive(check);if(rebuilding)writer.Execute("PRAGMA foreign_keys=ON");}
+                long steps = 0;
+                DateTime reported = DateTime.MinValue;
+                Exception progressError = null;
+                Sql.ProgressCallback check = state =>
+                {
+                    steps += 2000;
+                    var now = DateTime.UtcNow;
+                    if (progress != null && (now - reported).TotalMilliseconds >= 200)
+                    {
+                        reported = now;
+                        try
+                        {
+                            progress(new OperationProgress { Kind = "Upgrade", State = "running", Stage = "Upgrading database schema " + version + " to " + (version + 1), Completed = steps, Unit = "SQLite steps", LastProgressUtc = now });
+                        }
+                        catch (Exception error)
+                        {
+                            progressError = error;
+                            return 1;
+                        }
+                    }
+
+                    return token.IsCancellationRequested ? 1 : 0;
+                };
+                try
+                {
+                    if (rebuilding)
+                        writer.Execute("PRAGMA foreign_keys=OFF");
+                    if (progress != null)
+                        progress(new OperationProgress { Kind = "Upgrade", State = "running", Stage = "Upgrading database schema " + version + " to " + (version + 1), Unit = "SQLite steps", LastProgressUtc = DateTime.UtcNow });
+                    Sql.sqlite3_progress_handler(writer.Handle, 2000, check, IntPtr.Zero);
+                    writer.Execute("BEGIN IMMEDIATE");
+                    writer.Script(version == 1 ? Schema2 : version == 2 ? Schema3 : version == 3 ? Schema4 : version == 4 ? Schema5 : version == 5 ? Schema6 : version == 6 ? Schema7 : version == 7 ? Schema8 : version == 8 ? Schema9 : version == 9 ? Schema10 : version == 10 ? Schema11 : version == 11 ? Schema12 : version == 12 ? Schema13 : version == 13 ? Schema14 : version == 14 ? Schema15 : version == 15 ? Schema16 : (FilePropertiesData.Schema + HistoricalEvidence.Schema));
+                    token.ThrowIfCancellationRequested();
+                    if (rebuilding && writer.Query("PRAGMA foreign_key_check", new object[0], 1).Count != 0)
+                        throw new InvalidDataException("Upgrade foreign-key validation failed; the original schema is retained.");
+                    token.ThrowIfCancellationRequested();
+                    Sql.sqlite3_progress_handler(writer.Handle, 0, null, IntPtr.Zero);
+                    writer.Execute("PRAGMA user_version=" + (version + 1));
+                    writer.Execute("COMMIT");
+                    version++;
+                }
+                catch
+                {
+                    Sql.sqlite3_progress_handler(writer.Handle, 0, null, IntPtr.Zero);
+                    Catalog.Rollback(writer);
+                    if (progressError != null)
+                        throw progressError;
+                    token.ThrowIfCancellationRequested();
+                    throw;
+                }
+                finally
+                {
+                    Sql.sqlite3_progress_handler(writer.Handle, 0, null, IntPtr.Zero);
+                    GC.KeepAlive(check);
+                    if (rebuilding)
+                        writer.Execute("PRAGMA foreign_keys=ON");
+                }
             }
-            if(progress!=null)progress(new OperationProgress {Kind="Upgrade",State="complete",Stage="Database upgraded; pre-upgrade backup: "+backup,LastProgressUtc=DateTime.UtcNow});
+
+            if (progress != null)
+                progress(new OperationProgress { Kind = "Upgrade", State = "complete", Stage = "Database upgraded; pre-upgrade backup: " + backup, LastProgressUtc = DateTime.UtcNow });
         }
     }
 }

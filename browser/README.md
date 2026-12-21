@@ -16,7 +16,7 @@ Browser databases use the browser reviewer's SQLite format. The Windows reviewer
 
 ## View a Windows database
 
-1. In the Windows reviewer, choose **Maintenance → Portable backup**.
+1. Start with an existing unencrypted Windows schema 13 backup.
 2. Open the browser edition and choose **View Windows backup**.
 3. Select the backup. Choose a bucket to see saved previews, reviewer notes, and recorded locations.
 

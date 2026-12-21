@@ -4,10 +4,10 @@ Media Compliance Reviewer is a portable Windows application for finding and revi
 
 ## Downloads
 
-- [Windows beta ZIP](https://github.com/Charlie22911/FleetHacker/releases/download/v0.3.34-beta.1/FleetHacker-Windows-Beta.zip) includes the application, Marqo model, hidden data companion and help files.
-- [Developer ZIP](https://github.com/Charlie22911/FleetHacker/releases/download/v0.3.34-beta.1/FleetHacker-Source-Beta.zip) includes the source, additional dependency source bundles and matching diagnostic symbols.
+- [Windows beta ZIP](https://github.com/Charlie22911/FleetHacker/releases/download/v0.3.34-beta.2/Media-Compliance-Reviewer-Windows-Beta.zip) includes the application, Marqo model, hidden data companion and help files.
+- [Developer ZIP](https://github.com/Charlie22911/FleetHacker/releases/download/v0.3.34-beta.2/Media-Compliance-Reviewer-Source-Beta.zip) includes the source, dependency source bundles and matching diagnostic symbols.
 
-The [published beta](https://github.com/Charlie22911/FleetHacker/releases/tag/v0.3.34-beta.1) is unsigned. Use a copy of an existing database when evaluating it.
+The [published beta](https://github.com/Charlie22911/FleetHacker/releases/tag/v0.3.34-beta.2) is unsigned. Use a copy of an existing database when evaluating it.
 
 ## Get started
 
