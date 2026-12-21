@@ -1,6 +1,6 @@
 # Beta packages
 
-The package script produces two ZIP files. See the [beta release](https://github.com/Charlie22911/FleetHacker/releases/tag/v0.3.34-beta.1) for the files already published.
+The package script produces two ZIP files. Download the published packages from the [Windows beta release](https://github.com/Charlie22911/FleetHacker/releases/tag/v0.3.34-beta.2).
 
 - **Media-Compliance-Reviewer-Windows-Beta.zip** is the runnable Windows package. It contains the application, matching hidden-data companion, approved Marqo model, a start guide and a Help folder. It contains no source archives, build tools or diagnostic symbols.
 - **Media-Compliance-Reviewer-Source-Beta.zip** is the developer package. `Media-Compliance-Reviewer/` contains the complete committed repository. `Dependencies/` contains the bundled companion and encrypted-SQLite source archives. `Diagnostics/` contains the matching PDB and build identities.
